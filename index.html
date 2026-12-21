@@ -46,6 +46,7 @@
   .mm a{color:#7b3fbf}
   .gc a{color:var(--accent)}
   .p4n a{color:var(--accent2)}
+  .osm a{color:#5b8c3a}
   .copy{background:#e8edf3;color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:#fff}
@@ -95,6 +96,10 @@ of N 51° 13.193 E 004° 24.208"></textarea>
     <div class="linkrow p4n">
       <span class="icon">🚐</span><a id="p4nLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('p4nLink',this)">Kopieer</button>
+    </div>
+    <div class="linkrow osm">
+      <span class="icon">🧭</span><a id="osmLink" target="_blank" rel="noopener"></a>
+      <button class="copy" onclick="copyLink('osmLink',this)">Kopieer</button>
     </div>
   </div>
 
@@ -157,6 +162,8 @@ function show(lat,lng,label){
   const a=document.getElementById('gmLink'); a.href=gm; a.textContent='Google Maps';
   const b=document.getElementById('mmLink'); b.href=mm; b.textContent='My Maps';
   const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching-kaart';
+  const osm=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+  const o=document.getElementById('osmLink'); o.href=osm; o.textContent='OpenStreetMap';
   const p=document.getElementById('p4nLink'); p.href=p4n; p.textContent='Park4Night';
   document.getElementById('coords').textContent=(label?label+' — ':'')+`Positie: ${lat}, ${lng}`;
   document.getElementById('info').style.display='none';
