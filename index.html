@@ -104,7 +104,7 @@ of N 51° 13.193 E 004° 24.208"></textarea>
   </div>
 
   <p class="hint">
-    Werkt met: volledige Google Maps-links (met @… of !3d…!4d…), decimale coördinaten (51.21989, 4.40346),
+    Werkt met: links van Google Maps, OpenStreetMap, Park4Night, Geocaching, Apple Kaarten, Bing en Waze (als de coördinaten in de link staan), geo:-links, decimale coördinaten (51.21989, 4.40346),
     graden-minuten (N 51° 13.193 E 004° 24.208), graden-minuten-seconden (51°13'11.6"N 4°24'12.5"E),
     adressen (bv. Grote Markt 1, Antwerpen — opgezocht via OpenStreetMap) en geocaches (GC-code of coord.info-link).
     Korte links (maps.app.goo.gl) kunnen niet uitgelezen worden — open die eerst en kopieer de volledige URL uit de adresbalk.
@@ -179,16 +179,33 @@ function parseInput(s){
   let g=s.match(/coord\.info\/(GC[0-9A-Z]{2,7})\b/i)||s.match(/geocaching\.com\/geocache\/(GC[0-9A-Z]{2,7})/i)||s.match(/^(GC[0-9A-Z]{2,7})$/i);
   if(g) return {gc:g[1].toUpperCase()};
 
-  // Google Maps URL?
-  if(/https?:\/\//i.test(s)||/google\.[a-z.]+\/maps|maps\.app\.goo\.gl/i.test(s)){
+  // geo:-URI (Android): geo:51.2,4.4
+  let gm=s.match(/^geo:(-?\d+\.?\d*),(-?\d+\.?\d*)/i);
+  if(gm) return {lat:+gm[1],lng:+gm[2]};
+
+  // Links van kaartsites (Google Maps, OpenStreetMap, Park4Night, Geocaching, Apple, Bing, Waze, …)
+  if(/https?:\/\//i.test(s)||/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|openstreetmap|park4night/i.test(s)){
     if(/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(s)) return {short:true};
+    let u=s; try{u=decodeURIComponent(s);}catch(e){}
+    const N='(-?\\d+\\.?\\d*)';
+    const ok=(a,b)=>({lat:+a,lng:+b});
     let m;
-    // pin-coördinaten !3d<lat>!4d<lng> (nauwkeurigst)
-    if(m=s.match(/!3d(-?\d+\.?\d*)!4d(-?\d+\.?\d*)/)) return {lat:+m[1],lng:+m[2]};
-    // q= / ll= / query= / destination=
-    if(m=s.match(/[?&](?:q|ll|query|destination)=(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)/)) return {lat:+m[1],lng:+m[2]};
-    // @lat,lng
-    if(m=s.match(/@(-?\d+\.?\d*),(-?\d+\.?\d*)/)) return {lat:+m[1],lng:+m[2]};
+    // Google: pin-coördinaten !3d<lat>!4d<lng> (nauwkeurigst)
+    if(m=u.match(new RegExp('!3d'+N+'!4d'+N))) return ok(m[1],m[2]);
+    // OpenStreetMap-marker: mlat=…&mlon=…
+    if((m=u.match(new RegExp('[?&#]mlat='+N)))){const n=u.match(new RegExp('[?&#]mlon='+N)); if(n) return ok(m[1],n[1]);}
+    // lat=…&lng=/lon=/long= (Park4Night-zoeken, Geocaching-kaart, e.a.) — volgorde maakt niet uit
+    if((m=u.match(new RegExp('[?&#](?:lat|latitude)='+N,'i')))){const n=u.match(new RegExp('[?&#](?:lng|lon|long|longitude)='+N,'i')); if(n) return ok(m[1],n[1]);}
+    // q= / ll= / query= / destination= / daddr= / center= / sll= (Google, Apple, Waze, …)
+    if(m=u.match(new RegExp('[?&](?:q|ll|query|destination|daddr|saddr|sll|center|pos|loc)='+N+'\\s*,\\s*'+N,'i'))) return ok(m[1],m[2]);
+    // Bing: cp=lat~lng
+    if(m=u.match(new RegExp('[?&]cp='+N+'~'+N,'i'))) return ok(m[1],m[2]);
+    // OpenStreetMap-kaartbeeld: #map=zoom/lat/lng
+    if(m=u.match(new RegExp('#map=\\d+(?:\\.\\d+)?/'+N+'/'+N))) return ok(m[1],m[2]);
+    // Google: @lat,lng
+    if(m=u.match(new RegExp('@'+N+','+N))) return ok(m[1],m[2]);
+    // Park4Night-plaatspagina zonder coördinaten in de link
+    if(m=u.match(/park4night\.com\/[a-z]{2}\/(?:place|lieu)\/(\d+)/i)) return {p4n:m[1]};
     return null;
   }
 
@@ -224,6 +241,7 @@ async function convert(){
   const r=parseInput(txt);
   if(r&&r.short) return showError('Korte link (maps.app.goo.gl) — open hem eerst in de browser en plak de volledige URL uit de adresbalk.');
   if(r&&r.gc) return showGeocache(r.gc);
+  if(r&&r.p4n) return showP4N(r.p4n);
   if(r) return show(r.lat,r.lng);
   // Geen coördinaten: probeer als adres (bevat letters, geen URL)
   if(/[a-zà-ÿ]{2,}/i.test(txt)&&!/https?:\/\//i.test(txt)) return geocode(txt.trim());
@@ -252,6 +270,18 @@ function showGeocache(code){
     De coördinaten van een geocache zijn enkel zichtbaar op geocaching.com (met login), dus deze pagina kan ze niet zelf ophalen.<br>
     1. Open <a href="https://coord.info/${code}" target="_blank" rel="noopener">${code} op geocaching.com</a><br>
     2. Kopieer de coördinaten bovenaan de cachepagina (bv. N 51° 13.193 E 004° 24.208)<br>
+    3. Kom terug en tik op <b>📋 Plakken</b>`;
+  i.style.display='block';
+}
+
+function showP4N(id){
+  document.getElementById('result').style.display='none';
+  document.getElementById('err').style.display='none';
+  const i=document.getElementById('info');
+  i.innerHTML=`<b>Park4Night-plaats ${id}</b><br>
+    In deze link staan geen coördinaten, en Park4Night laat ze niet door een andere website ophalen.<br>
+    1. Open <a href="https://park4night.com/nl/place/${id}" target="_blank" rel="noopener">de plaats op Park4Night</a><br>
+    2. Kopieer de GPS-coördinaten op de pagina<br>
     3. Kom terug en tik op <b>📋 Plakken</b>`;
   i.style.display='block';
 }
