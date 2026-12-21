@@ -51,19 +51,26 @@
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:#fff}
   .mmbar button{background:#e8edf3;color:var(--text);padding:6px 10px;font-size:.8rem}
-  .hint{font-size:.78rem;color:var(--muted);margin-top:10px;line-height:1.45}
+  .help{font-size:.86rem;line-height:1.5}
+  .help summary{font-weight:700;font-size:.95rem;cursor:pointer}
+  .help h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:16px 0 6px}
+  .help ul{margin:0;padding-left:18px}
+  .help li{margin:3px 0}
+  .help table{width:100%;border-collapse:collapse}
+  .help td{padding:6px 4px;border-top:1px solid var(--border);vertical-align:top}
+  .help td:first-child{font-weight:600;width:28%;white-space:nowrap}
+  .help code{background:#f0f3f6;border-radius:4px;padding:1px 5px;font-size:.82rem;word-break:break-all}
+  .help small{color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="brand"><img src="logo.svg" alt=""><h1>CDP - Location Link</h1></div>
-  <p class="sub">Plak een Google Maps-link, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
+  <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
     <label for="inp">Positie</label>
-    <textarea id="inp" placeholder="bv. https://www.google.com/maps/@51.21989,4.40346,15z
-of 51.21989, 4.40346
-of N 51° 13.193 E 004° 24.208"></textarea>
+    <textarea id="inp" aria-label="Positie"></textarea>
     <div class="row">
       <button class="primary" onclick="convert()">Maak links</button>
       <button class="secondary" onclick="useGPS()">📍 Mijn locatie</button>
@@ -103,12 +110,38 @@ of N 51° 13.193 E 004° 24.208"></textarea>
     </div>
   </div>
 
-  <p class="hint">
-    Werkt met: links van Google Maps, OpenStreetMap, Park4Night, Geocaching, Apple Kaarten, Bing en Waze (als de coördinaten in de link staan), geo:-links, decimale coördinaten (51.21989, 4.40346),
-    graden-minuten (N 51° 13.193 E 004° 24.208), graden-minuten-seconden (51°13'11.6"N 4°24'12.5"E),
-    adressen (bv. Grote Markt 1, Antwerpen — opgezocht via OpenStreetMap) en geocaches (GC-code of coord.info-link).
-    Korte links (maps.app.goo.gl) kunnen niet uitgelezen worden — open die eerst en kopieer de volledige URL uit de adresbalk.
-  </p>
+  <div class="card help">
+    <details open>
+      <summary>Hoe werkt het?</summary>
+
+      <h3>1. Geef een positie in</h3>
+      <ul>
+        <li>Plak of typ iets in het vak en tik op <b>Maak links</b>.</li>
+        <li>Of tik op <b>📋 Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
+        <li>Of tik op <b>📍 Mijn locatie</b> voor je huidige GPS-positie.</li>
+      </ul>
+
+      <h3>2. Dit wordt herkend</h3>
+      <table>
+        <tr><td>Coördinaten</td><td><code>51.21989, 4.40346</code><br><code>N 51° 13.193 E 004° 24.208</code><br><code>51°13'11.6"N 4°24'12.5"E</code></td></tr>
+        <tr><td>Adres</td><td><code>Grote Markt 1, Antwerpen</code><br><small>opgezocht via OpenStreetMap</small></td></tr>
+        <tr><td>Kaartlinks</td><td>Google Maps, My Maps, OpenStreetMap, Park4Night, Geocaching, Apple Kaarten, Bing, Waze en geo:-links<br><small>als de coördinaten in de link staan</small></td></tr>
+        <tr><td>Geocache</td><td><code>GC92NV5</code> of <code>coord.info/GC92NV5</code><br><small>zie hieronder</small></td></tr>
+      </table>
+
+      <h3>3. Werkt niet rechtstreeks</h3>
+      <ul>
+        <li><b>Geocaches en Park4Night-plaatsen</b>: de coördinaten staan niet in de link. De app toont een knop naar de pagina: kopieer daar de coördinaten en tik op <b>📋 Plakken</b>.</li>
+        <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
+      </ul>
+
+      <h3>4. My Maps-kaart kiezen</h3>
+      <ul>
+        <li>Kies onder de My Maps-link in het lijstje op welke kaart de link opent.</li>
+        <li>Met <b>＋ Kaart</b> voeg je een kaart toe (plak de link van je My Maps-kaart), met 🗑 haal je ze weg.</li>
+      </ul>
+    </details>
+  </div>
 </div>
 
 <script>
