@@ -33,6 +33,9 @@
   .primary{background:var(--accent2);color:#fff}
   .secondary{background:#e8edf3;color:var(--text)}
   .primary:active,.secondary:active{opacity:.8}
+  .info{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#eef6f1;border:1px solid #cfe6d8;font-size:.88rem;line-height:1.45}
+  .info a{color:var(--accent);font-weight:700}
+  .busy{opacity:.6;pointer-events:none}
   .error{color:var(--err);font-size:.85rem;margin-top:8px;display:none}
   #result{display:none}
   .coords{font-size:.9rem;color:var(--muted);margin-bottom:12px}
@@ -53,7 +56,7 @@
 <body>
 <div class="app">
   <div class="brand"><img src="logo.svg" alt=""><h1>CDP - Location Link</h1></div>
-  <p class="sub">Plak een Google Maps-link of coördinaten, of gebruik je GPS-locatie.</p>
+  <p class="sub">Plak een Google Maps-link, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
     <label for="inp">Positie</label>
@@ -63,9 +66,11 @@ of N 51° 13.193 E 004° 24.208"></textarea>
     <div class="row">
       <button class="primary" onclick="convert()">Maak links</button>
       <button class="secondary" onclick="useGPS()">📍 Mijn locatie</button>
+      <button class="secondary" onclick="pasteAndConvert()">📋 Plakken</button>
       <button class="secondary" onclick="document.getElementById('inp').value='';hide()">Wis</button>
     </div>
     <div class="error" id="err"></div>
+    <div class="info" id="info"></div>
   </div>
 
   <div class="card" id="result">
@@ -95,7 +100,8 @@ of N 51° 13.193 E 004° 24.208"></textarea>
 
   <p class="hint">
     Werkt met: volledige Google Maps-links (met @… of !3d…!4d…), decimale coördinaten (51.21989, 4.40346),
-    graden-minuten (N 51° 13.193 E 004° 24.208) en graden-minuten-seconden (51°13'11.6"N 4°24'12.5"E).
+    graden-minuten (N 51° 13.193 E 004° 24.208), graden-minuten-seconden (51°13'11.6"N 4°24'12.5"E),
+    adressen (bv. Grote Markt 1, Antwerpen — opgezocht via OpenStreetMap) en geocaches (GC-code of coord.info-link).
     Korte links (maps.app.goo.gl) kunnen niet uitgelezen worden — open die eerst en kopieer de volledige URL uit de adresbalk.
   </p>
 </div>
@@ -132,6 +138,7 @@ function removeMap(){
 loadMaps();
 
 function hide(){document.getElementById('result').style.display='none';
+                document.getElementById('info').style.display='none';
                 document.getElementById('err').style.display='none';}
 
 function showError(msg){
@@ -140,7 +147,7 @@ function showError(msg){
   document.getElementById('result').style.display='none';
 }
 
-function show(lat,lng){
+function show(lat,lng,label){
   lat=Math.round(lat*1e5)/1e5; lng=Math.round(lng*1e5)/1e5; lastPos=[lat,lng];
   if(Math.abs(lat)>90||Math.abs(lng)>180){showError('Coördinaten buiten bereik.');return;}
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
@@ -151,7 +158,8 @@ function show(lat,lng){
   const b=document.getElementById('mmLink'); b.href=mm; b.textContent='My Maps';
   const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching-kaart';
   const p=document.getElementById('p4nLink'); p.href=p4n; p.textContent='Park4Night';
-  document.getElementById('coords').textContent=`Positie: ${lat}, ${lng}`;
+  document.getElementById('coords').textContent=(label?label+' — ':'')+`Positie: ${lat}, ${lng}`;
+  document.getElementById('info').style.display='none';
   document.getElementById('err').style.display='none';
   document.getElementById('result').style.display='block';
 }
@@ -159,6 +167,10 @@ function show(lat,lng){
 function parseInput(s){
   s=s.trim();
   if(!s) return null;
+
+  // Geocache: coord.info-link, geocaching.com-link of losse GC-code
+  let g=s.match(/coord\.info\/(GC[0-9A-Z]{2,7})\b/i)||s.match(/geocaching\.com\/geocache\/(GC[0-9A-Z]{2,7})/i)||s.match(/^(GC[0-9A-Z]{2,7})$/i);
+  if(g) return {gc:g[1].toUpperCase()};
 
   // Google Maps URL?
   if(/https?:\/\//i.test(s)||/google\.[a-z.]+\/maps|maps\.app\.goo\.gl/i.test(s)){
@@ -200,11 +212,51 @@ function parseInput(s){
   return null;
 }
 
-function convert(){
-  const r=parseInput(document.getElementById('inp').value);
-  if(!r) return showError('Geen coördinaten gevonden. Controleer de link of het formaat.');
-  if(r.short) return showError('Korte link (maps.app.goo.gl) — open hem eerst in de browser en plak de volledige URL uit de adresbalk.');
-  show(r.lat,r.lng);
+async function convert(){
+  const txt=document.getElementById('inp').value;
+  const r=parseInput(txt);
+  if(r&&r.short) return showError('Korte link (maps.app.goo.gl) — open hem eerst in de browser en plak de volledige URL uit de adresbalk.');
+  if(r&&r.gc) return showGeocache(r.gc);
+  if(r) return show(r.lat,r.lng);
+  // Geen coördinaten: probeer als adres (bevat letters, geen URL)
+  if(/[a-zà-ÿ]{2,}/i.test(txt)&&!/https?:\/\//i.test(txt)) return geocode(txt.trim());
+  showError('Geen coördinaten gevonden. Controleer de link of het formaat.');
+}
+
+async function geocode(q){
+  const card=document.querySelector('.card'); card.classList.add('busy');
+  try{
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=nl&q='+encodeURIComponent(q);
+    const res=await fetch(url,{headers:{'Accept':'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const j=await res.json();
+    if(!j.length) return showError('Adres niet gevonden. Probeer het iets anders te schrijven (straat, nummer, gemeente, land).');
+    show(+j[0].lat,+j[0].lon,j[0].display_name);
+  }catch(e){
+    showError('Adres opzoeken lukte niet ('+e.message+'). Controleer je internetverbinding en probeer opnieuw.');
+  }finally{card.classList.remove('busy');}
+}
+
+function showGeocache(code){
+  document.getElementById('result').style.display='none';
+  document.getElementById('err').style.display='none';
+  const i=document.getElementById('info');
+  i.innerHTML=`<b>Geocache ${code}</b><br>
+    De coördinaten van een geocache zijn enkel zichtbaar op geocaching.com (met login), dus deze pagina kan ze niet zelf ophalen.<br>
+    1. Open <a href="https://coord.info/${code}" target="_blank" rel="noopener">${code} op geocaching.com</a><br>
+    2. Kopieer de coördinaten bovenaan de cachepagina (bv. N 51° 13.193 E 004° 24.208)<br>
+    3. Kom terug en tik op <b>📋 Plakken</b>`;
+  i.style.display='block';
+}
+
+async function pasteAndConvert(){
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!t) return showError('Het klembord is leeg.');
+    document.getElementById('inp').value=t.trim(); convert();
+  }catch(e){
+    showError('Plakken vanaf het klembord is niet toegestaan in deze browser. Plak handmatig in het vak (lang drukken → Plakken).');
+  }
 }
 
 function useGPS(){
