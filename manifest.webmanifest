@@ -1,6 +1,6 @@
 {
-  "name": "Locatie-links",
-  "short_name": "Locatie-links",
+  "name": "CDP - Location Link",
+  "short_name": "Location Link",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f4f6f8",
