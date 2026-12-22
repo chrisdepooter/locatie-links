@@ -8,11 +8,14 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1f3b57">
+<meta name="theme-color" content="#0e1621">
+<meta name="color-scheme" content="dark">
 <style>
   :root{
-    --bg:#f4f6f8; --card:#ffffff; --text:#1c2733; --muted:#5b6b7b;
-    --accent:#1a7f4e; --accent2:#2563eb; --border:#dde3ea; --err:#c0392b;
+    --bg:#0e1621; --card:#17212d; --text:#e6edf3; --muted:#93a4b5;
+    --accent:#3fbf7f; --accent2:#3b82f6; --border:#2a3747; --err:#ff6b5b;
+    --btn:#243244; --field:#0f1923; --code:#22303f;
+    color-scheme:dark;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
@@ -21,19 +24,20 @@
   .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
   .brand img{width:52px;height:52px;flex:none}
   h1{font-size:1.25rem;margin:0}
+  .copyright{font-size:.8rem;color:var(--muted);margin-top:2px}
   p.sub{color:var(--muted);margin:0 0 16px;font-size:.9rem}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;
-        box-shadow:0 1px 3px rgba(0,0,0,.05)}
+        box-shadow:0 1px 3px rgba(0,0,0,.35)}
   label{font-size:.8rem;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
-  textarea{width:100%;min-height:64px;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:.95rem;
+  textarea{width:100%;min-height:64px;padding:10px;border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:8px;font-size:.95rem;
            resize:vertical;font-family:inherit}
   textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
   .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
   button{border:0;border-radius:8px;padding:10px 14px;font-size:.9rem;font-weight:600;cursor:pointer}
   .primary{background:var(--accent2);color:#fff}
-  .secondary{background:#e8edf3;color:var(--text)}
+  .secondary{background:var(--btn);color:var(--text)}
   .primary:active,.secondary:active{opacity:.8}
-  .info{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#eef6f1;border:1px solid #cfe6d8;font-size:.88rem;line-height:1.45}
+  .info{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#13291f;border:1px solid #24563b;font-size:.88rem;line-height:1.45}
   .info a{color:var(--accent);font-weight:700}
   .busy{opacity:.6;pointer-events:none}
   .error{color:var(--err);font-size:.85rem;margin-top:8px;display:none}
@@ -42,15 +46,15 @@
   .linkrow{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
   .linkrow .icon{font-size:1.4rem}
   .linkrow a{font-weight:700;text-decoration:none;font-size:1rem;flex:1;word-break:break-all}
-  .gm a{color:#d93025}
-  .mm a{color:#7b3fbf}
+  .gm a{color:#ff7a6e}
+  .mm a{color:#b794f4}
   .gc a{color:var(--accent)}
-  .p4n a{color:var(--accent2)}
-  .osm a{color:#5b8c3a}
-  .copy{background:#e8edf3;color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
+  .p4n a{color:#6ea8ff}
+  .osm a{color:#9ccc65}
+  .copy{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
-  .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:#fff}
-  .mmbar button{background:#e8edf3;color:var(--text);padding:6px 10px;font-size:.8rem}
+  .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--field);color:var(--text)}
+  .mmbar button{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem}
   .help{font-size:.86rem;line-height:1.5}
   .help summary{font-weight:700;font-size:.95rem;cursor:pointer}
   .help h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:16px 0 6px}
@@ -59,13 +63,13 @@
   .help table{width:100%;border-collapse:collapse}
   .help td{padding:6px 4px;border-top:1px solid var(--border);vertical-align:top}
   .help td:first-child{font-weight:600;width:28%;white-space:nowrap}
-  .help code{background:#f0f3f6;border-radius:4px;padding:1px 5px;font-size:.82rem;word-break:break-all}
+  .help code{background:var(--code);border-radius:4px;padding:1px 5px;font-size:.82rem;word-break:break-all}
   .help small{color:var(--muted)}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><h1>CDP - Location Link</h1></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link</h1><div class="copyright">© Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
