@@ -53,6 +53,7 @@
   .gc a{color:var(--accent)}
   .p4n a{color:#6ea8ff}
   .osm a{color:#9ccc65}
+  .cgeo a{color:#7fd3a0}
   .gp a{color:#fbbc04}
   .copy{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
@@ -117,6 +118,10 @@
       <span class="icon">🌍</span><a id="gcLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gcLink',this)">Kopieer</button>
     </div>
+    <div class="linkrow cgeo" id="cgeoRow" style="display:none">
+      <span class="icon">🧩</span><a id="cgeoLink"></a>
+      <button class="copy" onclick="copyLink('cgeoLink',this)">Kopieer</button>
+    </div>
     <div class="linkrow p4n">
       <span class="icon">🚐</span><a id="p4nLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('p4nLink',this)">Kopieer</button>
@@ -139,7 +144,7 @@
       <ul>
         <li>Plak of typ iets in het vak en tik op <b>Go</b>.</li>
         <li>Of tik op <b>Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
-        <li>Of tik op <b>Locatie</b> voor je huidige GPS-positie.</li>
+        <li>Of tik op <b>Locatie</b> voor je huidige GPS-positie (het vak wordt dan leeggemaakt).</li>
         <li>Met <b>Wis</b> maak je het vak leeg.</li>
       </ul>
 
@@ -158,14 +163,19 @@
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
-      <h3>4. Google Foto's</h3>
+      <h3>4. c:geo (alleen op je gsm)</h3>
+      <ul>
+        <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de caches rond de positie. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
+      </ul>
+
+      <h3>5. Google Foto's</h3>
       <ul>
         <li>Op de computer zoekt de link in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
         <li>Op je gsm kopieert een tik de plaatsnaam en opent de Foto's-app: plak de naam daar in de zoekbalk.</li>
         <li>De heatmap zelf kan niet via een link geopend worden: die vind je in de Foto's-app onder <b>Zoeken → Plaatsen → Je kaart</b>.</li>
       </ul>
 
-      <h3>5. My Maps-kaart kiezen</h3>
+      <h3>6. My Maps-kaart kiezen</h3>
       <ul>
         <li>Kies onder de My Maps-link in het lijstje op welke kaart de link opent.</li>
         <li>Met <b>＋ Kaart</b> kies je een kaart uit het lijstje (of voeg je een andere toe via de link van je My Maps-kaart), met 🗑 haal je ze weg.</li>
@@ -244,6 +254,14 @@ function show(lat,lng,label){
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const mm =`https://www.google.com/maps/d/viewer?mid=${curMid}&ll=${lat},${lng}&z=16`;
   const gc =`https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
+  // c:geo (alleen Android): geo:-link naar "Zoek caches in de buurt"
+  if(/Android/i.test(navigator.userAgent)){
+    const c=document.getElementById('cgeoLink');
+    c.dataset.url=`geo:${lat},${lng}`;
+    c.href=`intent:${lat},${lng}#Intent;scheme=geo;package=cgeo.geocaching;component=cgeo.geocaching/.SearchActivity;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=cgeo.geocaching')};end`;
+    c.textContent='c:geo — caches in de buurt';
+    document.getElementById('cgeoRow').style.display='';
+  }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
   const a=document.getElementById('gmLink'); a.href=gm; a.textContent='Google Maps';
   const b=document.getElementById('mmLink'); b.href=mm; b.textContent='My Maps';
@@ -447,6 +465,7 @@ async function pasteAndConvert(){
 }
 
 function useGPS(){
+  document.getElementById('inp').value=''; hide();
   if(!navigator.geolocation) return showError('GPS niet beschikbaar in deze browser.');
   navigator.geolocation.getCurrentPosition(
     p=>show(p.coords.latitude,p.coords.longitude),
