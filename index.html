@@ -165,7 +165,7 @@
 
       <h3>4. c:geo (alleen op je gsm)</h3>
       <ul>
-        <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de caches rond de positie. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
+        <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de positie als punt om naartoe te navigeren. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
       </ul>
 
       <h3>5. Google Foto's</h3>
@@ -254,12 +254,12 @@ function show(lat,lng,label){
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const mm =`https://www.google.com/maps/d/viewer?mid=${curMid}&ll=${lat},${lng}&z=16`;
   const gc =`https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
-  // c:geo (alleen Android): geo:-link naar "Zoek caches in de buurt"
+  // c:geo (alleen Android): geo:-link naar "Navigeer naar punt"
   if(/Android/i.test(navigator.userAgent)){
     const c=document.getElementById('cgeoLink');
     c.dataset.url=`geo:${lat},${lng}`;
-    c.href=`intent:${lat},${lng}#Intent;scheme=geo;package=cgeo.geocaching;component=cgeo.geocaching/.SearchActivity;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=cgeo.geocaching')};end`;
-    c.textContent='c:geo — caches in de buurt';
+    c.href=`intent:${lat},${lng}#Intent;scheme=geo;package=cgeo.geocaching;component=cgeo.geocaching/.NavigateAnyPointActivity;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=cgeo.geocaching')};end`;
+    c.textContent='c:geo — navigeer naar punt';
     document.getElementById('cgeoRow').style.display='';
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
