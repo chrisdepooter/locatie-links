@@ -262,7 +262,7 @@ function show(lat,lng,label){
     const c=document.getElementById('cgeoLink');
     c.dataset.url=`geo:${lat},${lng}`;
     c.href=`intent:${lat},${lng}#Intent;scheme=geo;package=cgeo.geocaching;component=cgeo.geocaching/.NavigateAnyPointActivity;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=cgeo.geocaching')};end`;
-    c.textContent='c:geo — navigeer naar punt';
+    c.textContent='c:geo';
     document.getElementById('cgeoRow').style.display='';
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
