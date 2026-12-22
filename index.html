@@ -273,8 +273,8 @@ function show(lat,lng,label){
     // Adventure Lab: de app heeft geen link met coördinaten; ze opent op je huidige locatie
     const al=document.getElementById('alabLink');
     al.dataset.url=`${lat}, ${lng}`;
-    // De app neemt links naar labs.geocaching.com/goto/… aan (getest op Chris' gsm); zonder app: Play Store.
-    al.href='intent://labs.geocaching.com/goto/test#Intent;scheme=https;package=com.groundspeak.react.adventures;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.groundspeak.react.adventures')+';end';
+    // De app neemt links naar labs.geocaching.com/goto/ aan en toont dan de kaart (getest op Chris' gsm); zonder app: Play Store.
+    al.href=`intent://labs.geocaching.com/goto/?lat=${lat}&lng=${lng}#Intent;scheme=https;package=com.groundspeak.react.adventures;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.groundspeak.react.adventures')};end`;
     document.getElementById('alabRow').style.display='';
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
