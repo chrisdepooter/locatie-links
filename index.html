@@ -40,6 +40,7 @@
   .info{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:#13291f;border:1px solid #24563b;font-size:.88rem;line-height:1.45}
   .info a{color:var(--accent);font-weight:700}
   .busy{opacity:.6;pointer-events:none}
+  .info a.gbtn{display:inline-block;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--accent2);color:#fff;text-decoration:none}
   .error{color:var(--err);font-size:.85rem;margin-top:8px;display:none}
   #result{display:none}
   .coords{font-size:.9rem;color:var(--muted);margin-bottom:12px}
@@ -128,7 +129,7 @@
       <h3>2. Dit wordt herkend</h3>
       <table>
         <tr><td>Coördinaten</td><td><code>51.21989, 4.40346</code><br><code>N 51° 13.193 E 004° 24.208</code><br><code>51°13'11.6"N 4°24'12.5"E</code></td></tr>
-        <tr><td>Adres</td><td><code>Grote Markt 1, Antwerpen</code><br><small>opgezocht via OpenStreetMap</small></td></tr>
+        <tr><td>Adres</td><td><code>Grote Markt 1, Antwerpen</code><br><small>opgezocht via OpenStreetMap, anders via Photon; niets gevonden → knop naar Google Maps</small></td></tr>
         <tr><td>Kaartlinks</td><td>Google Maps, My Maps, OpenStreetMap, Park4Night, Geocaching, Apple Kaarten, Bing, Waze en geo:-links<br><small>als de coördinaten in de link staan</small></td></tr>
         <tr><td>Geocache</td><td><code>GC92NV5</code> of <code>coord.info/GC92NV5</code><br><small>zie hieronder</small></td></tr>
       </table>
@@ -136,6 +137,7 @@
       <h3>3. Werkt niet rechtstreeks</h3>
       <ul>
         <li><b>Geocaches en Park4Night-plaatsen</b>: de coördinaten staan niet in de link. De app toont een knop naar de pagina: kopieer daar de coördinaten en tik op <b>📋 Plakken</b>.</li>
+        <li><b>Adres niet gevonden</b>: tik op <b>🔎 Zoek in Google Maps</b>, druk daar lang op de juiste plek, kopieer de coördinaten en tik op <b>📋 Plakken</b>.</li>
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
@@ -288,15 +290,36 @@ async function convert(){
 async function geocode(q){
   const card=document.querySelector('.card'); card.classList.add('busy');
   try{
-    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=nl&q='+encodeURIComponent(q);
-    const res=await fetch(url,{headers:{'Accept':'application/json'}});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json();
-    if(!j.length) return showError('Adres niet gevonden. Probeer het iets anders te schrijven (straat, nummer, gemeente, land).');
-    show(+j[0].lat,+j[0].lon,j[0].display_name);
-  }catch(e){
-    showError('Adres opzoeken lukte niet ('+e.message+'). Controleer je internetverbinding en probeer opnieuw.');
+    // 1. OpenStreetMap (Nominatim)
+    try{
+      const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=nl&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}});
+      if(r.ok){const j=await r.json(); if(j.length) return show(+j[0].lat,+j[0].lon,j[0].display_name);}
+    }catch(e){}
+    // 2. Photon (soepeler: tikfouten, onvolledige adressen, namen van plaatsen)
+    try{
+      const r=await fetch('https://photon.komoot.io/api/?limit=1&q='+encodeURIComponent(q));
+      if(r.ok){const j=await r.json(); const f=j.features&&j.features[0];
+        if(f){const pr=f.properties||{};
+          const label=[pr.name,[pr.street,pr.housenumber].filter(Boolean).join(' '),[pr.postcode,pr.city||pr.town||pr.village].filter(Boolean).join(' '),pr.country].filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).join(', ');
+          return show(f.geometry.coordinates[1],f.geometry.coordinates[0],label+' (via Photon)');}}
+    }catch(e){}
+    // 3. Niets gevonden: zoeken in Google Maps
+    showNotFound(q);
   }finally{card.classList.remove('busy');}
+}
+
+function showNotFound(q){
+  document.getElementById('result').style.display='none';
+  document.getElementById('err').style.display='none';
+  const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const i=document.getElementById('info');
+  i.innerHTML=`<b>„${esc(q)}” niet gevonden</b><br>
+    OpenStreetMap en Photon vonden niets. Zoek het op in Google Maps:<br>
+    <a class="gbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">🔎 Zoek in Google Maps</a><br>
+    1. Druk in Google Maps lang op de juiste plek: er verschijnt een rode speld met de coördinaten bovenaan.<br>
+    2. Tik op die coördinaten om ze te kopiëren (of kopieer de volledige link uit de adresbalk in de browser).<br>
+    3. Kom terug en tik op <b>📋 Plakken</b>.`;
+  i.style.display='block';
 }
 
 function showGeocache(code){
