@@ -85,7 +85,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.1</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.2</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -287,7 +287,14 @@ function show(lat,lng,label){
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
   const a=document.getElementById('gmLink'); a.href=gm; a.textContent='Google Maps';
-  const b=document.getElementById('mmLink'); b.href=mm; b.textContent='My Maps';
+  const b=document.getElementById('mmLink'); b.textContent='My Maps'; b.dataset.url=mm;
+  if(/Android/i.test(navigator.userAgent)){
+    // Op Android vangt de Google Maps-app My Maps-links op en negeert dan de positie.
+    // Zelfde omweg als bij Google Foto's: via een intent zonder geïnstalleerde app valt Chrome terug
+    // op de gewone link en opent My Maps in de browser, waar ll= wel gevolgd wordt.
+    b.href='intent://'+mm.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.google.android.apps.m4b;S.browser_fallback_url='+encodeURIComponent(mm)+';end';
+    b.removeAttribute('target');
+  } else { b.href=mm; b.target='_blank'; }
   const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching';
   const osm=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   const o=document.getElementById('osmLink'); o.href=osm; o.textContent='OpenStreetMap';
