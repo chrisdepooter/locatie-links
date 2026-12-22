@@ -32,7 +32,8 @@
   textarea{width:100%;min-height:64px;padding:10px;border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:8px;font-size:.95rem;
            resize:vertical;font-family:inherit}
   textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
-  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .row button{padding:10px 4px;white-space:nowrap}
   button{border:0;border-radius:8px;padding:10px 14px;font-size:.9rem;font-weight:600;cursor:pointer}
   .primary{background:var(--accent2);color:#fff}
   .secondary{background:var(--btn);color:var(--text)}
@@ -77,10 +78,10 @@
     <label for="inp">Positie</label>
     <textarea id="inp" aria-label="Positie"></textarea>
     <div class="row">
-      <button class="primary" onclick="convert()">Maak links</button>
-      <button class="secondary" onclick="useGPS()">📍 Mijn locatie</button>
-      <button class="secondary" onclick="pasteAndConvert()">📋 Plakken</button>
+      <button class="secondary" onclick="useGPS()">Locatie</button>
+      <button class="secondary" onclick="pasteAndConvert()">Plakken</button>
       <button class="secondary" onclick="document.getElementById('inp').value='';hide()">Wis</button>
+      <button class="primary" onclick="convert()">Go</button>
     </div>
     <div class="error" id="err"></div>
     <div class="info" id="info"></div>
@@ -121,9 +122,10 @@
 
       <h3>1. Geef een positie in</h3>
       <ul>
-        <li>Plak of typ iets in het vak en tik op <b>Maak links</b>.</li>
-        <li>Of tik op <b>📋 Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
-        <li>Of tik op <b>📍 Mijn locatie</b> voor je huidige GPS-positie.</li>
+        <li>Plak of typ iets in het vak en tik op <b>Go</b>.</li>
+        <li>Of tik op <b>Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
+        <li>Of tik op <b>Locatie</b> voor je huidige GPS-positie.</li>
+        <li>Met <b>Wis</b> maak je het vak leeg.</li>
       </ul>
 
       <h3>2. Dit wordt herkend</h3>
@@ -136,8 +138,8 @@
 
       <h3>3. Werkt niet rechtstreeks</h3>
       <ul>
-        <li><b>Geocaches en Park4Night-plaatsen</b>: de coördinaten staan niet in de link. De app toont een knop naar de pagina: kopieer daar de coördinaten en tik op <b>📋 Plakken</b>.</li>
-        <li><b>Adres niet gevonden</b>: tik op <b>🔎 Zoek in Google Maps</b>, druk daar lang op de juiste plek, kopieer de coördinaten en tik op <b>📋 Plakken</b>.</li>
+        <li><b>Geocaches en Park4Night-plaatsen</b>: de coördinaten staan niet in de link. De app toont een knop naar de pagina: kopieer daar de coördinaten en tik op <b>Plakken</b>.</li>
+        <li><b>Adres niet gevonden</b>: tik op <b>🔎 Zoek in Google Maps</b>, druk daar lang op de juiste plek, kopieer de coördinaten en tik op <b>Plakken</b>.</li>
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
@@ -318,7 +320,7 @@ function showNotFound(q){
     <a class="gbtn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}" target="_blank" rel="noopener">🔎 Zoek in Google Maps</a><br>
     1. Druk in Google Maps lang op de juiste plek: er verschijnt een rode speld met de coördinaten bovenaan.<br>
     2. Tik op die coördinaten om ze te kopiëren (of kopieer de volledige link uit de adresbalk in de browser).<br>
-    3. Kom terug en tik op <b>📋 Plakken</b>.`;
+    3. Kom terug en tik op <b>Plakken</b>.`;
   i.style.display='block';
 }
 
@@ -330,7 +332,7 @@ function showGeocache(code){
     De coördinaten van een geocache zijn enkel zichtbaar op geocaching.com (met login), dus deze pagina kan ze niet zelf ophalen.<br>
     1. Open <a href="https://coord.info/${code}" target="_blank" rel="noopener">${code} op geocaching.com</a><br>
     2. Kopieer de coördinaten bovenaan de cachepagina (bv. N 51° 13.193 E 004° 24.208)<br>
-    3. Kom terug en tik op <b>📋 Plakken</b>`;
+    3. Kom terug en tik op <b>Plakken</b>`;
   i.style.display='block';
 }
 
@@ -342,7 +344,7 @@ function showP4N(id){
     In deze link staan geen coördinaten, en Park4Night laat ze niet door een andere website ophalen.<br>
     1. Open <a href="https://park4night.com/nl/place/${id}" target="_blank" rel="noopener">de plaats op Park4Night</a><br>
     2. Kopieer de GPS-coördinaten op de pagina<br>
-    3. Kom terug en tik op <b>📋 Plakken</b>`;
+    3. Kom terug en tik op <b>Plakken</b>`;
   i.style.display='block';
 }
 
