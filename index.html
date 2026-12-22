@@ -54,6 +54,7 @@
   .p4n a{color:#6ea8ff}
   .osm a{color:#9ccc65}
   .cgeo a{color:#7fd3a0}
+  .alab a{color:#ffb74d}
   .gp a{color:#fbbc04}
   .copy{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
@@ -122,6 +123,10 @@
       <span class="icon">🧩</span><a id="cgeoLink"></a>
       <button class="copy" onclick="copyLink('cgeoLink',this)">Kopieer</button>
     </div>
+    <div class="linkrow alab" id="alabRow" style="display:none">
+      <span class="icon">🔬</span><a id="alabLink">Adventure Lab</a>
+      <button class="copy" onclick="copyLink('alabLink',this)">Kopieer</button>
+    </div>
     <div class="linkrow p4n">
       <span class="icon">🚐</span><a id="p4nLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('p4nLink',this)">Kopieer</button>
@@ -164,8 +169,9 @@
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
-      <h3>4. c:geo (alleen op je gsm)</h3>
+      <h3>4. c:geo en Adventure Lab (alleen op je gsm)</h3>
       <ul>
+        <li><b>Adventure Lab</b> opent de app (op je huidige locatie; de app kan geen positie uit een link overnemen). Kopieer geeft de coördinaten.</li>
         <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de positie als punt om naartoe te navigeren. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
       </ul>
 
@@ -264,11 +270,16 @@ function show(lat,lng,label){
     c.href=`intent:${lat},${lng}#Intent;scheme=geo;package=cgeo.geocaching;component=cgeo.geocaching/.NavigateAnyPointActivity;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=cgeo.geocaching')};end`;
     c.textContent='c:geo';
     document.getElementById('cgeoRow').style.display='';
+    // Adventure Lab: de app heeft geen link met coördinaten; ze opent op je huidige locatie
+    const al=document.getElementById('alabLink');
+    al.dataset.url=`${lat}, ${lng}`;
+    al.href=`intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.groundspeak.react.adventures;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.groundspeak.react.adventures')};end`;
+    document.getElementById('alabRow').style.display='';
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
   const a=document.getElementById('gmLink'); a.href=gm; a.textContent='Google Maps';
   const b=document.getElementById('mmLink'); b.href=mm; b.textContent='My Maps';
-  const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching-kaart';
+  const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching';
   const osm=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   const o=document.getElementById('osmLink'); o.href=osm; o.textContent='OpenStreetMap';
   photosLink(lat,lng);
