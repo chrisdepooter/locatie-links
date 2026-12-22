@@ -58,6 +58,14 @@
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--field);color:var(--text)}
   .mmbar button{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem}
+  .dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px;z-index:10}
+  .dlgbox{background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;max-width:420px;padding:14px}
+  .dlghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .dlghead button{background:var(--btn);color:var(--text);padding:4px 10px}
+  .mmopt{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;padding:12px;background:var(--btn);color:var(--text);text-align:left;border:1px solid var(--border)}
+  .mmopt small{color:var(--muted);font-weight:400}
+  .mmopt.cur{border-color:var(--accent2)}
+  .mmopt.other{background:transparent}
   .help{font-size:.86rem;line-height:1.5}
   .help summary{font-weight:700;font-size:.95rem;cursor:pointer}
   .help h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:16px 0 6px}
@@ -157,7 +165,7 @@
       <h3>5. My Maps-kaart kiezen</h3>
       <ul>
         <li>Kies onder de My Maps-link in het lijstje op welke kaart de link opent.</li>
-        <li>Met <b>＋ Kaart</b> voeg je een kaart toe (plak de link van je My Maps-kaart), met 🗑 haal je ze weg.</li>
+        <li>Met <b>＋ Kaart</b> kies je een kaart uit het lijstje (of voeg je een andere toe via de link van je My Maps-kaart), met 🗑 haal je ze weg.</li>
       </ul>
     </details>
   </div>
@@ -166,6 +174,12 @@
 <script>
 // ---- My Maps-kaarten (keuzelijst, bewaard in deze browser) ----
 const MM_DEFAULT=[{name:'2026 met links',mid:'1IGdoxiW8Jb8gaz9UGsNo4IgP_Ox9Ko4'}];
+// Kaarten waaruit je kiest met "＋ Kaart"
+const MM_CATALOG=[
+  {name:'2027',mid:'1iOYChdrRV3xDipIlFmswrPOloJEq26E'},
+  {name:'2027 voorbereiding Zweden',mid:'136Peh48tHRu13NiibtumMfLmJhjdd5A'},
+  {name:'2026 met links',mid:'1IGdoxiW8Jb8gaz9UGsNo4IgP_Ox9Ko4'}
+];
 let maps, curMid, lastPos=null;
 function loadMaps(){
   try{maps=JSON.parse(localStorage.getItem('mmMaps'))||MM_DEFAULT; curMid=localStorage.getItem('mmCur');}catch(e){maps=MM_DEFAULT;}
@@ -180,11 +194,28 @@ function renderMaps(){
 }
 function selectMap(mid){curMid=mid;saveMaps();if(lastPos)show(lastPos[0],lastPos[1]);}
 function addMap(){
+  const list=document.getElementById('mmList'); list.innerHTML='';
+  MM_CATALOG.forEach(m=>{
+    const has=maps.some(x=>x.mid===m.mid);
+    const b=document.createElement('button'); b.className='mmopt'+(m.mid===curMid?' cur':'');
+    b.innerHTML=`<span>${m.name}</span><small>${m.mid===curMid?'gekozen':has?'in je lijst':''}</small>`;
+    b.onclick=()=>pickMap(m.name,m.mid); list.appendChild(b);
+  });
+  const o=document.createElement('button'); o.className='mmopt other';
+  o.innerHTML='<span>🔗 Andere kaart via link…</span>'; o.onclick=addMapByLink; list.appendChild(o);
+  document.getElementById('mmDlg').style.display='flex';
+}
+function closeMapDlg(){document.getElementById('mmDlg').style.display='none';}
+function pickMap(name,mid){
+  if(!maps.some(x=>x.mid===mid)) maps.unshift({name,mid});
+  curMid=mid; saveMaps(); renderMaps(); closeMapDlg(); if(lastPos)show(lastPos[0],lastPos[1]);
+}
+function addMapByLink(){
+  closeMapDlg();
   const link=prompt('Plak de link van je My Maps-kaart (met mid=… erin):'); if(!link) return;
   const m=link.match(/mid=([\w-]+)/); if(!m){alert('Geen mid= gevonden in deze link.');return;}
   const name=prompt('Naam voor deze kaart:', 'Mijn kaart'); if(!name) return;
-  maps=maps.filter(x=>x.mid!==m[1]); maps.unshift({name,mid:m[1]});
-  curMid=m[1]; saveMaps(); renderMaps(); if(lastPos)show(lastPos[0],lastPos[1]);
+  maps=maps.filter(x=>x.mid!==m[1]); pickMap(name,m[1]);
 }
 function removeMap(){
   if(maps.length<=1){alert('Er moet minstens één kaart overblijven.');return;}
@@ -409,5 +440,11 @@ document.getElementById('inp').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();convert();}
 });
 </script>
+<div id="mmDlg" class="dlg" onclick="if(event.target===this)closeMapDlg()">
+  <div class="dlgbox">
+    <div class="dlghead"><b>Kies een My Maps-kaart</b><button onclick="closeMapDlg()" aria-label="Sluiten">✕</button></div>
+    <div id="mmList"></div>
+  </div>
+</div>
 </body>
 </html>
