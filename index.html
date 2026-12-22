@@ -58,6 +58,8 @@
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--field);color:var(--text)}
   .mmbar button{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:#2b3a4d;color:var(--text);border:1px solid var(--border);padding:10px 14px;border-radius:10px;font-size:.88rem;max-width:92vw;text-align:center;z-index:20;pointer-events:none}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .dlg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px;z-index:10}
   .dlgbox{background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;max-width:420px;padding:14px}
   .dlghead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -158,7 +160,8 @@
 
       <h3>4. Google Foto's</h3>
       <ul>
-        <li>De link zoekt in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
+        <li>Op de computer zoekt de link in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
+        <li>Op je gsm kopieert een tik de plaatsnaam en opent de Foto's-app: plak de naam daar in de zoekbalk.</li>
         <li>De heatmap zelf kan niet via een link geopend worden: die vind je in de Foto's-app onder <b>Zoeken → Plaatsen → Je kaart</b>.</li>
       </ul>
 
@@ -367,14 +370,27 @@ function showNotFound(q){
   i.style.display='block';
 }
 
-// Op Android vangt de Foto's-app photos.google.com-links op, maar die app kan niet zoeken via een link.
-// Daarom openen we de link op Android expliciet in Chrome (met de gewone link als terugval).
-function setPhotosHref(a,url){
-  a.dataset.url=url;
-  if(/Android/i.test(navigator.userAgent)){
-    a.href='intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-    a.removeAttribute('target');
-  } else { a.href=url; a.target='_blank'; }
+// Google Foto's op Android: de Foto's-app kan niet zoeken via een link.
+// Daarom kopieert een tik de plaatsnaam naar het klembord en opent de Foto's-app,
+// waar je de naam in de zoekbalk plakt. Op de computer gewoon de zoeklink in de browser.
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
+const PHOTOS_APP='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent('https://photos.google.com/')+';end';
+function setPhotosHref(a,url,place){
+  a.dataset.url=url; a.dataset.place=place||'';
+  if(IS_ANDROID){ a.href=PHOTOS_APP; a.removeAttribute('target'); a.onclick=photosTap; }
+  else { a.href=url; a.target='_blank'; a.onclick=null; }
+}
+function photosTap(e){
+  const a=e.currentTarget, place=a.dataset.place;
+  if(!place) return;                       // geen plaatsnaam: gewoon de app openen
+  e.preventDefault();
+  const go=()=>{ toast(`„${place}” gekopieerd — plak het in de zoekbalk van Google Foto's`); setTimeout(()=>{location.href=PHOTOS_APP;},900); };
+  (navigator.clipboard?navigator.clipboard.writeText(place):Promise.reject()).then(go,go);
+}
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+  t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3500);
 }
 
 // Google Foto's: zoek op de naam van de dichtstbijzijnde plaats (reverse geocoding via OpenStreetMap)
@@ -388,7 +404,7 @@ async function photosLink(lat,lng){
     const ad=j.address||{};
     const place=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||ad.county||ad.state||ad.country;
     if(!place) throw 0;
-    setPhotosHref(a,'https://photos.google.com/search/'+encodeURIComponent(place));
+    setPhotosHref(a,'https://photos.google.com/search/'+encodeURIComponent(place),place);
     a.textContent=`Google Foto's — ${place}`;
   }catch(e){ if(id!==photosReq) return;
     setPhotosHref(a,'https://photos.google.com/'); a.textContent="Google Foto's (geen plaatsnaam gevonden)"; }
