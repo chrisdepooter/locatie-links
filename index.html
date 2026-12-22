@@ -53,6 +53,7 @@
   .gc a{color:var(--accent)}
   .p4n a{color:#6ea8ff}
   .osm a{color:#9ccc65}
+  .gp a{color:#fbbc04}
   .copy{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--field);color:var(--text)}
@@ -114,6 +115,10 @@
       <span class="icon">🧭</span><a id="osmLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('osmLink',this)">Kopieer</button>
     </div>
+    <div class="linkrow gp">
+      <span class="icon">🖼️</span><a id="gpLink" target="_blank" rel="noopener"></a>
+      <button class="copy" onclick="copyLink('gpLink',this)">Kopieer</button>
+    </div>
   </div>
 
   <div class="card help">
@@ -143,7 +148,13 @@
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
-      <h3>4. My Maps-kaart kiezen</h3>
+      <h3>4. Google Foto's</h3>
+      <ul>
+        <li>De link zoekt in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
+        <li>De heatmap zelf kan niet via een link geopend worden: die vind je in de Foto's-app onder <b>Zoeken → Plaatsen → Je kaart</b>.</li>
+      </ul>
+
+      <h3>5. My Maps-kaart kiezen</h3>
       <ul>
         <li>Kies onder de My Maps-link in het lijstje op welke kaart de link opent.</li>
         <li>Met <b>＋ Kaart</b> voeg je een kaart toe (plak de link van je My Maps-kaart), met 🗑 haal je ze weg.</li>
@@ -205,6 +216,7 @@ function show(lat,lng,label){
   const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching-kaart';
   const osm=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   const o=document.getElementById('osmLink'); o.href=osm; o.textContent='OpenStreetMap';
+  photosLink(lat,lng);
   const p=document.getElementById('p4nLink'); p.href=p4n; p.textContent='Park4Night';
   document.getElementById('coords').textContent=(label?label+' — ':'')+`Positie: ${lat}, ${lng}`;
   document.getElementById('info').style.display='none';
@@ -322,6 +334,23 @@ function showNotFound(q){
     2. Tik op die coördinaten om ze te kopiëren (of kopieer de volledige link uit de adresbalk in de browser).<br>
     3. Kom terug en tik op <b>Plakken</b>.`;
   i.style.display='block';
+}
+
+// Google Foto's: zoek op de naam van de dichtstbijzijnde plaats (reverse geocoding via OpenStreetMap)
+let photosReq=0;
+async function photosLink(lat,lng){
+  const a=document.getElementById('gpLink'), id=++photosReq;
+  a.removeAttribute('href'); a.textContent="Google Foto's — plaats opzoeken…";
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=nl&lat=${lat}&lon=${lng}`,{headers:{'Accept':'application/json'}});
+    const j=await r.json(); if(id!==photosReq) return;
+    const ad=j.address||{};
+    const place=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||ad.county||ad.state||ad.country;
+    if(!place) throw 0;
+    a.href='https://photos.google.com/search/'+encodeURIComponent(place);
+    a.textContent=`Google Foto's — ${place}`;
+  }catch(e){ if(id!==photosReq) return;
+    a.href='https://photos.google.com/'; a.textContent="Google Foto's (geen plaatsnaam gevonden)"; }
 }
 
 function showGeocache(code){
