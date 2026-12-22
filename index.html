@@ -377,15 +377,17 @@ const IS_ANDROID=/Android/i.test(navigator.userAgent);
 const PHOTOS_APP='intent://photos.google.com/#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent('https://photos.google.com/')+';end';
 function setPhotosHref(a,url,place){
   a.dataset.url=url; a.dataset.place=place||'';
-  if(IS_ANDROID){ a.href=PHOTOS_APP; a.removeAttribute('target'); a.onclick=photosTap; }
-  else { a.href=url; a.target='_blank'; a.onclick=null; }
+  if(IS_ANDROID){
+    // Probeer de Foto's-app; lukt dat niet, dan opent de zoekpagina van Google Foto's op het web.
+    a.href='intent://photos.google.com/#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+    a.removeAttribute('target'); a.onclick=photosTap;
+  } else { a.href=url; a.target='_blank'; a.onclick=null; }
 }
 function photosTap(e){
-  // Geen preventDefault: de link (Foto's-app) opent meteen binnen je tik; tegelijk kopiëren we de plaatsnaam.
   const place=e.currentTarget.dataset.place;
   if(!place) return;
   try{ navigator.clipboard.writeText(place); }catch(_){}
-  toast(`„${place}” gekopieerd — plak het in de zoekbalk van Google Foto's`);
+  toast(`Zoeken naar „${place}” in Google Foto's (naam ook gekopieerd)`);
 }
 function toast(msg){
   let t=document.getElementById('toast');
