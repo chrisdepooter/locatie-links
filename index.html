@@ -92,7 +92,7 @@
     <div class="row">
       <button class="secondary" onclick="useGPS()">Locatie</button>
       <button class="secondary" onclick="pasteAndConvert()">Plakken</button>
-      <button class="secondary" onclick="document.getElementById('inp').value='';hide()">Wis</button>
+      <button class="secondary" onclick="clearAll()">Wis</button>
       <button class="primary" onclick="convert()">Go</button>
     </div>
     <div class="error" id="err"></div>
@@ -145,7 +145,8 @@
         <li>Plak of typ iets in het vak en tik op <b>Go</b>.</li>
         <li>Of tik op <b>Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
         <li>Of tik op <b>Locatie</b> voor je huidige GPS-positie (het vak wordt dan leeggemaakt).</li>
-        <li>Met <b>Wis</b> maak je het vak leeg.</li>
+        <li>Je laatste zoekactie blijft bewaard: open je de app opnieuw, dan staan de positie en de links er nog.</li>
+        <li>Met <b>Wis</b> maak je het vak leeg en vergeet de app de laatste zoekactie.</li>
       </ul>
 
       <h3>2. Dit wordt herkend</h3>
@@ -193,7 +194,7 @@ const MM_CATALOG=[
   {name:'2027 voorbereiding Zweden',mid:'136Peh48tHRu13NiibtumMfLmJhjdd5A'},
   {name:'2026 met links',mid:'1IGdoxiW8Jb8gaz9UGsNo4IgP_Ox9Ko4'}
 ];
-let maps, curMid, lastPos=null;
+let maps, curMid, lastPos=null, lastLabel='';
 function loadMaps(){
   try{maps=JSON.parse(localStorage.getItem('mmMaps'))||MM_DEFAULT; curMid=localStorage.getItem('mmCur');}catch(e){maps=MM_DEFAULT;}
   if(!maps.length) maps=MM_DEFAULT.slice();
@@ -205,7 +206,7 @@ function renderMaps(){
   maps.forEach(m=>{const o=document.createElement('option');o.value=m.mid;o.textContent=m.name;sel.appendChild(o);});
   sel.value=curMid;
 }
-function selectMap(mid){curMid=mid;saveMaps();if(lastPos)show(lastPos[0],lastPos[1]);}
+function selectMap(mid){curMid=mid;saveMaps();if(lastPos)show(lastPos[0],lastPos[1],lastLabel);}
 function addMap(){
   const list=document.getElementById('mmList'); list.innerHTML='';
   MM_CATALOG.forEach(m=>{
@@ -221,7 +222,7 @@ function addMap(){
 function closeMapDlg(){document.getElementById('mmDlg').style.display='none';}
 function pickMap(name,mid){
   if(!maps.some(x=>x.mid===mid)) maps.unshift({name,mid});
-  curMid=mid; saveMaps(); renderMaps(); closeMapDlg(); if(lastPos)show(lastPos[0],lastPos[1]);
+  curMid=mid; saveMaps(); renderMaps(); closeMapDlg(); if(lastPos)show(lastPos[0],lastPos[1],lastLabel);
 }
 function addMapByLink(){
   closeMapDlg();
@@ -234,7 +235,7 @@ function removeMap(){
   if(maps.length<=1){alert('Er moet minstens één kaart overblijven.');return;}
   const cur=maps.find(x=>x.mid===curMid);
   if(!confirm(`Kaart "${cur.name}" uit de lijst halen?`)) return;
-  maps=maps.filter(x=>x.mid!==curMid); curMid=maps[0].mid; saveMaps(); renderMaps(); if(lastPos)show(lastPos[0],lastPos[1]);
+  maps=maps.filter(x=>x.mid!==curMid); curMid=maps[0].mid; saveMaps(); renderMaps(); if(lastPos)show(lastPos[0],lastPos[1],lastLabel);
 }
 loadMaps();
 
@@ -251,6 +252,8 @@ function showError(msg){
 function show(lat,lng,label){
   lat=Math.round(lat*1e5)/1e5; lng=Math.round(lng*1e5)/1e5; lastPos=[lat,lng];
   if(Math.abs(lat)>90||Math.abs(lng)>180){showError('Coördinaten buiten bereik.');return;}
+  lastLabel=label||'';
+  saveLast(lat,lng,lastLabel);
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const mm =`https://www.google.com/maps/d/viewer?mid=${curMid}&ll=${lat},${lng}&z=16`;
   const gc =`https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
@@ -482,6 +485,23 @@ function copyLink(id,btn){
 }
 
 renderMaps();
+
+// Laatste zoekactie bewaren en bij het openen terugzetten
+
+function saveLast(lat,lng,label){
+  try{localStorage.setItem('lastSearch',JSON.stringify({lat,lng,label,input:document.getElementById('inp').value}));}catch(e){}
+}
+function clearAll(){
+  document.getElementById('inp').value=''; hide(); lastPos=null;
+  try{localStorage.removeItem('lastSearch');}catch(e){}
+}
+(function restoreLast(){
+  try{
+    const l=JSON.parse(localStorage.getItem('lastSearch')); if(!l) return;
+    document.getElementById('inp').value=l.input||'';
+    show(l.lat,l.lng,l.label||undefined);
+  }catch(e){}
+})();
 
 // Enter = converteren
 document.getElementById('inp').addEventListener('keydown',e=>{
