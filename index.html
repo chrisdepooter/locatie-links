@@ -24,6 +24,7 @@
   .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
   .brand img{width:52px;height:52px;flex:none}
   h1{font-size:1.25rem;margin:0}
+  .ver{font-size:.7rem;font-weight:600;color:var(--muted);vertical-align:middle;margin-left:4px}
   .copyright{font-size:.8rem;color:var(--muted);margin-top:2px}
   p.sub{color:var(--muted);margin:0 0 16px;font-size:.9rem}
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;
@@ -45,9 +46,9 @@
   .error{color:var(--err);font-size:.85rem;margin-top:8px;display:none}
   #result{display:none}
   .coords{font-size:.9rem;color:var(--muted);margin-bottom:12px}
-  .linkrow{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px}
-  .linkrow .icon{font-size:1.4rem}
-  .linkrow a{font-weight:700;text-decoration:none;font-size:1rem;flex:1;word-break:break-all}
+  .linkrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px}
+  .linkrow .icon{font-size:1.1rem}
+  .linkrow a{font-weight:700;text-decoration:none;font-size:.95rem;flex:1;overflow-wrap:anywhere}
   .gm a{color:#ff7a6e}
   .mm a{color:#b794f4}
   .gc a{color:var(--accent)}
@@ -56,7 +57,7 @@
   .cgeo a{color:#7fd3a0}
   .alab a{color:#ffb74d}
   .gp a{color:#fbbc04}
-  .copy{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem;white-space:nowrap}
+  .copy{background:var(--btn);color:var(--text);padding:4px 9px;font-size:.78rem;white-space:nowrap}
   .mmbar{display:flex;gap:6px;margin:-4px 0 10px;flex-wrap:wrap}
   .mmbar select{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:.85rem;background:var(--field);color:var(--text)}
   .mmbar button{background:var(--btn);color:var(--text);padding:6px 10px;font-size:.8rem}
@@ -84,7 +85,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link</h1><div class="copyright">© Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.0</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
