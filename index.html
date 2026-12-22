@@ -85,7 +85,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.0</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.1</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -172,7 +172,7 @@
 
       <h3>4. c:geo en Adventure Lab (alleen op je gsm)</h3>
       <ul>
-        <li><b>Adventure Lab</b> opent de app (op je huidige locatie; de app kan geen positie uit een link overnemen). Kopieer geeft de coördinaten.</li>
+        <li><b>Adventure Lab</b> opent de kaart van de app, maar de app kan geen positie uit een link overnemen. Daarom wordt bij een tik de plaatsnaam gekopieerd: plak die in de zoekfunctie van de kaart. Kopieer geeft de coördinaten.</li>
         <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de positie als punt om naartoe te navigeren. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
       </ul>
 
@@ -274,8 +274,15 @@ function show(lat,lng,label){
     // Adventure Lab: de app heeft geen link met coördinaten; ze opent op je huidige locatie
     const al=document.getElementById('alabLink');
     al.dataset.url=`${lat}, ${lng}`;
-    // De app neemt links naar labs.geocaching.com/goto/ aan en toont dan de kaart (getest op Chris' gsm); zonder app: Play Store.
-    al.href=`intent://labs.geocaching.com/goto/?lat=${lat}&lng=${lng}#Intent;scheme=https;package=com.groundspeak.react.adventures;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.groundspeak.react.adventures')};end`;
+    // Adventure Lab opent via labs.geocaching.com/goto/ de kaart, maar neemt geen positie over (getest).
+    // Daarom kopieert een tik de plaatsnaam (of de coördinaten), zodat je die in de app kunt opzoeken.
+    al.href=`intent://labs.geocaching.com/goto/#Intent;scheme=https;package=com.groundspeak.react.adventures;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.groundspeak.react.adventures')};end`;
+    al.onclick=()=>{
+      const place=document.getElementById('gpLink').dataset.place;
+      const txt=place||`${lat}, ${lng}`;
+      try{navigator.clipboard.writeText(txt);}catch(_){}
+      toast(`„${txt}” gekopieerd — zoek het op in de kaart van Adventure Lab`);
+    };
     document.getElementById('alabRow').style.display='';
   }
   const p4n=`https://park4night.com/nl/search?lat=${lat}&lng=${lng}&z=16`;
