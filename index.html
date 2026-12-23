@@ -88,7 +88,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.5</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.6</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -174,8 +174,9 @@
         <li><b>Korte links</b> (<code>maps.app.goo.gl/…</code>): open de link eerst en kopieer de volledige link uit de adresbalk.</li>
       </ul>
 
-      <h3>4. c:geo en Adventure Lab (alleen op je gsm)</h3>
+      <h3>4. Geocaching, c:geo en Adventure Lab op je gsm</h3>
       <ul>
+        <li><b>Geocaching</b> toont op je gsm de caches rond de positie, met de dichtstbijzijnde bovenaan (je moet ingelogd zijn op geocaching.com). Op de computer opent de kaart.</li>
         <li><b>Adventure Lab</b> opent de kaart van de app, maar de app kan geen positie uit een link overnemen. Daarom wordt bij een tik de plaatsnaam gekopieerd: plak die in de zoekfunctie van de kaart. Kopieer geeft de coördinaten.</li>
         <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de positie als punt om naartoe te navigeren. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
       </ul>
@@ -260,6 +261,15 @@ function showError(msg){
   document.getElementById('result').style.display='none';
 }
 
+// Coördinaten zoals geocaching.com ze in de zoeklink verwacht: N 51° 03.000 E 003° 43.200
+function gcCoords(lat,lng){
+  const f=(v,pos,neg,w)=>{
+    const t=Math.round(Math.abs(v)*60000), d=Math.floor(t/60000), m=(t%60000)/1000;
+    return `${v<0?neg:pos} ${String(d).padStart(w,'0')}° ${m.toFixed(3).padStart(6,'0')}`;
+  };
+  return f(lat,'N','S',2)+' '+f(lng,'E','W',3);
+}
+
 function show(lat,lng,label){
   lat=Math.round(lat*1e5)/1e5; lng=Math.round(lng*1e5)/1e5; lastPos=[lat,lng];
   if(Math.abs(lat)>90||Math.abs(lng)>180){showError('Coördinaten buiten bereik.');return;}
@@ -267,7 +277,10 @@ function show(lat,lng,label){
   saveLast(lat,lng,lastLabel);
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const mm =`https://www.google.com/maps/d/viewer?mid=${curMid}&ll=${lat},${lng}&z=16`;
-  const gc =`https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
+  // Op de telefoon: zoekresultaten rond de positie (straal 50 km), dichtstbijzijnde cache bovenaan. Op de computer: de kaart.
+  const gc =/Android|iPhone|iPod/i.test(navigator.userAgent)
+    ? `https://www.geocaching.com/play/results?st=${encodeURIComponent(gcCoords(lat,lng))}&ot=coords&r=50&sort=distance&asc=true`
+    : `https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
   // c:geo (alleen Android): geo:-link naar "Navigeer naar punt"
   if(/Android/i.test(navigator.userAgent)){
     const c=document.getElementById('cgeoLink');
@@ -337,6 +350,8 @@ function parseInput(s){
     if((m=u.match(new RegExp('[?&#](?:lat|latitude)='+N,'i')))){const n=u.match(new RegExp('[?&#](?:lng|lon|long|longitude)='+N,'i')); if(n) return ok(m[1],n[1]);}
     // q= / ll= / query= / destination= / daddr= / center= / sll= (Google, Apple, Waze, …)
     if(m=u.match(new RegExp('[?&](?:q|ll|query|destination|daddr|saddr|sll|center|pos|loc)='+N+'\\s*,\\s*'+N,'i'))) return ok(m[1],m[2]);
+    // Geocaching-zoekresultaten: st=N 51° 03.000 E 003° 43.200
+    if(/geocaching\.com\/play\//i.test(u)&&/[?&]ot=coords/i.test(u)&&(m=u.match(/[?&]st=([^&]+)/i))) return parseCoords(m[1].replace(/\+/g,' '));
     // Bing: cp=lat~lng
     if(m=u.match(new RegExp('[?&]cp='+N+'~'+N,'i'))) return ok(m[1],m[2]);
     // OpenStreetMap-kaartbeeld: #map=zoom/lat/lng
