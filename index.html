@@ -88,7 +88,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.4</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.5</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -121,15 +121,15 @@
       <button onclick="removeMap()" title="Gekozen kaart verwijderen">🗑</button>
     </div>
     <div class="linkrow gc">
-      <span class="icon">🌍</span><a id="gcLink" target="_blank" rel="noopener"></a>
+      <span class="icon">📦</span><a id="gcLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gcLink',this)">Kopieer</button>
     </div>
     <div class="linkrow cgeo" id="cgeoRow" style="display:none">
-      <span class="icon">🧩</span><a id="cgeoLink"></a>
+      <span class="icon">🛰️</span><a id="cgeoLink"></a>
       <button class="copy" onclick="copyLink('cgeoLink',this)">Kopieer</button>
     </div>
     <div class="linkrow alab" id="alabRow" style="display:none">
-      <span class="icon">🔬</span><a id="alabLink">Adventure Lab</a>
+      <span class="icon">🔍</span><a id="alabLink">Adventure Lab</a>
       <button class="copy" onclick="copyLink('alabLink',this)">Kopieer</button>
     </div>
     <div class="linkrow p4n">
@@ -491,7 +491,7 @@ let photosReq=0;
 async function photosLink(lat,lng){
   const a=document.getElementById('gpLink'), id=++photosReq;
   const ad_el=document.getElementById('addr');
-  a.removeAttribute('href'); a.textContent="Google Foto's — plaats opzoeken…";
+  a.removeAttribute('href'); a.textContent="Google Foto's";
   ad_el.innerHTML=lastLabel?'':'<span class="muted">Adres opzoeken…</span>';
   try{
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=nl&lat=${lat}&lon=${lng}`,{headers:{'Accept':'application/json'}});
@@ -502,10 +502,10 @@ async function photosLink(lat,lng){
     if(!lastLabel) ad_el.innerHTML=formatAddress(j)||'<span class="muted">Geen adres gevonden op deze plek.</span>';
     if(!place) throw 0;
     setPhotosHref(a,'https://photos.google.com/search/'+encodeURIComponent(place),place);
-    a.textContent=`Google Foto's — ${place}`;
+    a.textContent="Google Foto's";
   }catch(e){ if(id!==photosReq) return;
     if(!lastLabel&&/Adres opzoeken/.test(ad_el.textContent)) ad_el.innerHTML='<span class="muted">Adres opzoeken lukte niet.</span>';
-    setPhotosHref(a,'https://photos.google.com/'); a.textContent="Google Foto's (geen plaatsnaam gevonden)"; }
+    setPhotosHref(a,'https://photos.google.com/'); a.textContent="Google Foto's"; }
 }
 
 function showGeocache(code){
