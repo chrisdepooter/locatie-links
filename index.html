@@ -88,7 +88,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.8</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.9</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -144,10 +144,6 @@
       <span class="icon">🖼️</span><a id="gpLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gpLink',this)">Kopieer</button>
     </div>
-    <div class="linkrow gp" id="gpAppRow" style="display:none">
-      <span class="icon">📱</span><a id="gpAppLink">Google Foto's-app</a>
-      <button class="copy" onclick="copyLink('gpAppLink',this)">Kopieer</button>
-    </div>
   </div>
 
   <div class="card help">
@@ -188,8 +184,7 @@
       <h3>5. Google Foto's</h3>
       <ul>
         <li>Op de computer zoekt de link in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
-        <li>Op je gsm toont <b>Google Foto's</b> diezelfde zoekresultaten in de browser.</li>
-        <li><b>Google Foto's-app</b> (alleen Android) kopieert de plaatsnaam en opent het zoekscherm van de app: plak de naam daar in het zoekveld.</li>
+        <li>Op je gsm (Android) kopieert een tik de plaatsnaam en opent het zoekscherm van de Foto's-app: plak de naam daar in het zoekveld.</li>
         <li>De heatmap zelf kan niet via een link geopend worden: die vind je in de Foto's-app onder <b>Zoeken → Plaatsen → Je kaart</b>.</li>
       </ul>
 
@@ -465,22 +460,17 @@ function showNotFound(q){
   i.style.display='block';
 }
 
-// Google Foto's op Android: twee knoppen.
-// 1. "Google Foto's" opent de zoekresultaten van de plaats in de browser.
-// 2. "Google Foto's-app" kopieert de plaatsnaam en start de app; die kan niet zoeken via een link.
-// De app neemt photos.google.com/ niet aan (Chrome valt dan terug op het web), maar /search/… wel:
-// dan opent ze op het zoekscherm, zonder de zoekterm over te nemen (getest op Chris' S25 Ultra).
+// Google Foto's: op de computer opent de knop de zoekresultaten van de plaats in de browser.
+// Op Android kopieert ze de plaatsnaam en opent ze de Foto's-app op het zoekscherm.
+// De app neemt photos.google.com/ niet aan (Chrome valt dan terug op het web), maar /search/… wel;
+// de zoekterm zelf neemt ze niet over, vandaar het kopiëren (getest op Chris' S25 Ultra).
 const IS_ANDROID=/Android/i.test(navigator.userAgent);
 function setPhotosHref(a,url,place){
   a.dataset.url=url; a.dataset.place=place||'';
   if(IS_ANDROID){
-    // Webknop: intent die bewust op de zoekpagina in de browser terugvalt
-    a.href='intent://photos.google.com/#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-    a.removeAttribute('target');
-    const b=document.getElementById('gpAppLink');
-    b.href='intent://photos.google.com/search/'+encodeURIComponent(place||'')+'#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent(url)+';end'; b.dataset.url=place||'https://photos.google.com/'; b.dataset.place=place||''; b.onclick=photosTap;
-    document.getElementById('gpAppRow').style.display='';
-  } else { a.href=url; a.target='_blank'; }
+    a.href='intent://photos.google.com/search/'+encodeURIComponent(place||'')+'#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+    a.removeAttribute('target'); a.onclick=photosTap;
+  } else { a.href=url; a.target='_blank'; a.onclick=null; }
 }
 function photosTap(e){
   const place=e.currentTarget.dataset.place;
