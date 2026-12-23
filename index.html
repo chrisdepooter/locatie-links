@@ -88,7 +88,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.6</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.7</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -144,6 +144,10 @@
       <span class="icon">🖼️</span><a id="gpLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gpLink',this)">Kopieer</button>
     </div>
+    <div class="linkrow gp" id="gpAppRow" style="display:none">
+      <span class="icon">📱</span><a id="gpAppLink">Google Foto's-app</a>
+      <button class="copy" onclick="copyLink('gpAppLink',this)">Kopieer</button>
+    </div>
   </div>
 
   <div class="card help">
@@ -184,7 +188,8 @@
       <h3>5. Google Foto's</h3>
       <ul>
         <li>Op de computer zoekt de link in je Google Foto's naar de dichtstbijzijnde gemeente of stad.</li>
-        <li>Op je gsm kopieert een tik de plaatsnaam en opent de Foto's-app: plak de naam daar in de zoekbalk.</li>
+        <li>Op je gsm toont <b>Google Foto's</b> diezelfde zoekresultaten in de browser.</li>
+        <li><b>Google Foto's-app</b> (alleen Android) kopieert de plaatsnaam en opent de app: plak de naam daar in de zoekbalk.</li>
         <li>De heatmap zelf kan niet via een link geopend worden: die vind je in de Foto's-app onder <b>Zoeken → Plaatsen → Je kaart</b>.</li>
       </ul>
 
@@ -460,24 +465,29 @@ function showNotFound(q){
   i.style.display='block';
 }
 
-// Google Foto's op Android: de Foto's-app kan niet zoeken via een link.
-// Daarom kopieert een tik de plaatsnaam naar het klembord en opent de Foto's-app,
-// waar je de naam in de zoekbalk plakt. Op de computer gewoon de zoeklink in de browser.
+// Google Foto's op Android: twee knoppen.
+// 1. "Google Foto's" opent de zoekresultaten van de plaats in de browser.
+// 2. "Google Foto's-app" kopieert de plaatsnaam en start de app; die kan niet zoeken via een link.
+// De app neemt een gewone photos.google.com-intent niet aan (Chrome valt dan terug op het web),
+// daarom starten we ze via de Play Store ("launch"), die een geïnstalleerde app meteen opent.
 const IS_ANDROID=/Android/i.test(navigator.userAgent);
-const PHOTOS_APP='intent://photos.google.com/#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent('https://photos.google.com/')+';end';
+const PHOTOS_APP='intent://launch?id=com.google.android.apps.photos#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=com.google.android.apps.photos')+';end';
 function setPhotosHref(a,url,place){
   a.dataset.url=url; a.dataset.place=place||'';
   if(IS_ANDROID){
-    // Probeer de Foto's-app; lukt dat niet, dan opent de zoekpagina van Google Foto's op het web.
+    // Webknop: intent die bewust op de zoekpagina in de browser terugvalt
     a.href='intent://photos.google.com/#Intent;scheme=https;package=com.google.android.apps.photos;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-    a.removeAttribute('target'); a.onclick=photosTap;
-  } else { a.href=url; a.target='_blank'; a.onclick=null; }
+    a.removeAttribute('target');
+    const b=document.getElementById('gpAppLink');
+    b.href=PHOTOS_APP; b.dataset.url=place||'https://photos.google.com/'; b.dataset.place=place||''; b.onclick=photosTap;
+    document.getElementById('gpAppRow').style.display='';
+  } else { a.href=url; a.target='_blank'; }
 }
 function photosTap(e){
   const place=e.currentTarget.dataset.place;
   if(!place) return;
   try{ navigator.clipboard.writeText(place); }catch(_){}
-  toast(`Zoeken naar „${place}” in Google Foto's (naam ook gekopieerd)`);
+  toast(`„${place}” gekopieerd — plak het in de zoekbalk van Foto's`);
 }
 function toast(msg){
   let t=document.getElementById('toast');
