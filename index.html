@@ -30,7 +30,7 @@
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;
         box-shadow:0 1px 3px rgba(0,0,0,.35)}
   label{font-size:.8rem;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
-  textarea{width:100%;min-height:64px;padding:10px;border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:8px;font-size:.95rem;
+  textarea{width:100%;min-height:0;height:42px;padding:9px 10px;line-height:1.3;border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:8px;font-size:.95rem;
            resize:vertical;font-family:inherit}
   textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
   .row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
@@ -85,12 +85,12 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.2</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.3</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
     <label for="inp">Positie</label>
-    <textarea id="inp" aria-label="Positie"></textarea>
+    <textarea id="inp" aria-label="Positie" rows="1"></textarea>
     <div class="row">
       <button class="secondary" onclick="useGPS()">Locatie</button>
       <button class="secondary" onclick="pasteAndConvert()">Plakken</button>
@@ -143,7 +143,7 @@
   </div>
 
   <div class="card help">
-    <details open>
+    <details>
       <summary>Hoe werkt het?</summary>
 
       <h3>1. Geef een positie in</h3>
