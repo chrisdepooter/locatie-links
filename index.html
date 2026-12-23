@@ -45,7 +45,10 @@
   .info a.gbtn{display:inline-block;margin:8px 0;padding:8px 12px;border-radius:8px;background:var(--accent2);color:#fff;text-decoration:none}
   .error{color:var(--err);font-size:.85rem;margin-top:8px;display:none}
   #result{display:none}
-  .coords{font-size:.9rem;color:var(--muted);margin-bottom:12px}
+  .coords{font-size:.9rem;color:var(--muted);margin-bottom:6px}
+  .addr{font-size:.9rem;line-height:1.4;margin-bottom:12px;color:var(--text)}
+  .addr:empty{display:none}
+  .addr .muted{color:var(--muted)}
   .linkrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px}
   .linkrow .icon{font-size:1.1rem}
   .linkrow a{font-weight:700;text-decoration:none;font-size:.95rem;flex:1;overflow-wrap:anywhere}
@@ -85,7 +88,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.3</span></h1><div class="copyright">© Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.4</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -103,6 +106,7 @@
 
   <div class="card" id="result">
     <div class="coords" id="coords"></div>
+    <div class="addr" id="addr"></div>
     <div class="linkrow gm">
       <span class="icon">🗺️</span><a id="gmLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gmLink',this)">Kopieer</button>
@@ -157,7 +161,7 @@
 
       <h3>2. Dit wordt herkend</h3>
       <table>
-        <tr><td>Coördinaten</td><td><code>51.21989, 4.40346</code><br><code>N 51° 13.193 E 004° 24.208</code><br><code>51°13'11.6"N 4°24'12.5"E</code></td></tr>
+        <tr><td>Coördinaten</td><td><code>51.12714, 2.67198</code> of <code>51,1271400, 2,6719800</code><br><code>N 50.91721° E 5.91775°</code><br><code>N 50° 55.032' E 5° 55.065'</code><br><code>N 50° 55' 1.956" E 5° 55' 3.9"</code><br><small>ook met N/Z/O/W, minteken voor zuid/west, of de letter achteraan; je krijgt er het adres bij</small></td></tr>
         <tr><td>Adres</td><td><code>Grote Markt 1, Antwerpen</code><br><small>opgezocht via OpenStreetMap, anders via Photon; niets gevonden → knop naar Google Maps</small></td></tr>
         <tr><td>Kaartlinks</td><td>Google Maps, My Maps, OpenStreetMap, Park4Night, Geocaching, Apple Kaarten, Bing, Waze en geo:-links<br><small>als de coördinaten in de link staan</small></td></tr>
         <tr><td>Geocache</td><td><code>GC92NV5</code> of <code>coord.info/GC92NV5</code><br><small>zie hieronder</small></td></tr>
@@ -246,7 +250,7 @@ function removeMap(){
 }
 loadMaps();
 
-function hide(){document.getElementById('result').style.display='none';
+function hide(){document.getElementById('result').style.display='none'; document.getElementById('addr').innerHTML='';
                 document.getElementById('info').style.display='none';
                 document.getElementById('err').style.display='none';}
 
@@ -345,30 +349,53 @@ function parseInput(s){
   }
 
   // DMS: 51°13'11.6"N 4°24'12.5"E
-  let m=s.match(/(\d+)[°\s]+(\d+)['′\s]+([\d.]+)["″\s]*([NS])[,;\s]+(\d+)[°\s]+(\d+)['′\s]+([\d.]+)["″\s]*([EWO])/i);
-  if(m){
-    let lat=(+m[1])+(+m[2])/60+(+m[3])/3600; if(/S/i.test(m[4])) lat=-lat;
-    let lng=(+m[5])+(+m[6])/60+(+m[7])/3600; if(/W/i.test(m[8])) lng=-lng;
-    return {lat,lng};
-  }
+  return parseCoords(s);
+}
 
-  // Graden + decimale minuten (geocaching-stijl): N 51° 13.193 E 004° 24.208
-  m=s.match(/([NS])\s*(\d+)[°\s]+([\d.]+)['′]?[,;\s]+([EWO])\s*(\d+)[°\s]+([\d.]+)['′]?/i);
-  if(m){
-    let lat=(+m[2])+(+m[3])/60; if(/S/i.test(m[1])) lat=-lat;
-    let lng=(+m[5])+(+m[6])/60; if(/W/i.test(m[4])) lng=-lng;
-    return {lat,lng};
+// Herkent coördinaten in vele schrijfwijzen:
+//  51.12714, 2.67198 · 51,1271400, 2,6719800 (decimale komma) · -33.86 151.21
+//  N 50.91721° E 5.91775° · 50.91721N 5.91775E · N 50° 55.032' E 5° 55.065' · N50 55.032 E005 55.065
+//  N 50° 55' 1.956" E 5° 55' 3.9" · 50°55'01.9"N 5°55'03.9"E · Nederlandse N/Z/O/W
+function parseCoords(s){
+  let t=s.toUpperCase()
+    .replace(/[º˚]/g,'°').replace(/[′’‘`´]/g,"'").replace(/[″”“]|''/g,'"')
+    .replace(/\b(NB|NOORD|NORTH)\b/g,'N').replace(/\b(ZB|ZUID|SOUTH)\b/g,'S')
+    .replace(/\b(OL|OOST|EAST)\b/g,'E').replace(/\b(WL|WEST)\b/g,'W')
+    .replace(/(^|[^A-Z])Z(?=[^A-Z]|$)/g,'$1S').replace(/(^|[^A-Z])O(?=[^A-Z]|$)/g,'$1E')
+    .replace(/[−–—]/g,'-');
+  // alleen cijfers, richtingen, tekens en scheidingstekens toegestaan (anders is het bv. een adres)
+  if(/[^0-9NSEW°'"\s.,;:\-+\/]/.test(t)) return null;
+  if(!/\d/.test(t)) return null;
+  // decimale komma: als er geen decimale punten zijn, is een komma tussen twee cijfers een decimaalteken
+  if(!/\d\.\d/.test(t)) t=t.replace(/(\d),(\d)/g,'$1.$2');
+  const toks=[]; const re=/([NSEW])|([-+]?\d+(?:\.\d+)?)\s*([°'"])?/g; let m;
+  while((m=re.exec(t))){ if(m[1]) toks.push({h:m[1]}); else toks.push({n:parseFloat(m[2]),neg:/^-/.test(m[2]),u:m[3]||''}); }
+  const nums=toks.filter(x=>'n' in x), hems=toks.filter(x=>x.h);
+  if(nums.length<2||nums.length>6||hems.length>2) return null;
+  let groups=[];
+  if(hems.length===2){
+    const prefix='h' in toks[0];
+    let cur=null;
+    if(prefix){ for(const x of toks){ if(x.h){cur={h:x.h,n:[]};groups.push(cur);} else cur.n.push(x);} }
+    else { cur={n:[]}; for(const x of toks){ if(x.h){cur.h=x.h;groups.push(cur);cur={n:[]};} else cur.n.push(x);} if(cur.n.length) return null; }
+  } else {
+    if(hems.length===1) return null;
+    // zonder richtingen: splits op eenheden, anders gelijk verdelen
+    let cur={n:[]};
+    for(const x of nums){ if(x.u==='°'&&cur.n.length){groups.push(cur);cur={n:[]};} cur.n.push(x);} groups.push(cur);
+    if(groups.length!==2){ if(nums.length%2) return null; const h=nums.length/2; groups=[{n:nums.slice(0,h)},{n:nums.slice(h)}]; }
   }
-
-  // Decimaal: 51.21989, 4.40346 (evt. met N/E erachter)
-  m=s.match(/(-?\d+\.\d+)\s*°?\s*([NS])?[,;\s]+(-?\d+\.\d+)\s*°?\s*([EWO])?/i);
-  if(m){
-    let lat=+m[1]; if(m[2]&&/S/i.test(m[2])) lat=-Math.abs(lat);
-    let lng=+m[3]; if(m[4]&&/W/i.test(m[4])) lng=-Math.abs(lng);
-    return {lat,lng};
-  }
-
-  return null;
+  if(groups.length!==2) return null;
+  const val=g=>{ const a=g.n; if(!a.length||a.length>3) return NaN;
+    if(a.length>1&&(a[1].n>=60||a[1].n<0)) return NaN; if(a.length>2&&(a[2].n>=60||a[2].n<0)) return NaN;
+    let v=Math.abs(a[0].n)+(a[1]?a[1].n/60:0)+(a[2]?a[2].n/3600:0);
+    if(a[0].neg||g.h==='S'||g.h==='W') v=-v; return v; };
+  let [g1,g2]=groups;
+  if((g1.h==='E'||g1.h==='W')&&(g2.h==='N'||g2.h==='S')) [g1,g2]=[g2,g1];
+  if(g1.h&&!/[NS]/.test(g1.h)) return null;
+  const lat=val(g1), lng=val(g2);
+  if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) return null;
+  return {lat,lng};
 }
 
 async function convert(){
@@ -443,20 +470,41 @@ function toast(msg){
   t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3500);
 }
 
+// Adres netjes opmaken uit het antwoord van OpenStreetMap
+function formatAddress(j){
+  const a=j.address||{}, esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const gemeente=a.city||a.town||a.village||a.municipality||a.hamlet||'';
+  const deel=[a.suburb,a.village,a.hamlet,a.neighbourhood].find(x=>x&&x!==gemeente)||'';
+  const naam=j.name&&j.name!==a.road&&j.name!==gemeente?j.name:'';
+  const straat=[a.road||a.pedestrian||a.footway||a.path||a.track,a.house_number].filter(Boolean).join(' ');
+  const lijnen=[
+    naam?`<b>${esc(naam)}</b>`:'',
+    straat?esc(straat):'',
+    [a.postcode,gemeente].filter(Boolean).map(esc).join(' ')+(deel?` <span class="muted">(${esc(deel)})</span>`:''),
+    [a.province||a.state,a.country].filter(Boolean).map(esc).join(', ')
+  ].filter(x=>x&&x.trim());
+  return lijnen.length?'📫 '+lijnen.join('<br>'):'';
+}
+
 // Google Foto's: zoek op de naam van de dichtstbijzijnde plaats (reverse geocoding via OpenStreetMap)
 let photosReq=0;
 async function photosLink(lat,lng){
   const a=document.getElementById('gpLink'), id=++photosReq;
+  const ad_el=document.getElementById('addr');
   a.removeAttribute('href'); a.textContent="Google Foto's — plaats opzoeken…";
+  ad_el.innerHTML=lastLabel?'':'<span class="muted">Adres opzoeken…</span>';
   try{
-    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=nl&lat=${lat}&lon=${lng}`,{headers:{'Accept':'application/json'}});
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=nl&lat=${lat}&lon=${lng}`,{headers:{'Accept':'application/json'}});
     const j=await r.json(); if(id!==photosReq) return;
     const ad=j.address||{};
     const place=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||ad.county||ad.state||ad.country;
+    // Adres tonen bij ingegeven coördinaten / GPS (bij een opgezocht adres staat het al bovenaan)
+    if(!lastLabel) ad_el.innerHTML=formatAddress(j)||'<span class="muted">Geen adres gevonden op deze plek.</span>';
     if(!place) throw 0;
     setPhotosHref(a,'https://photos.google.com/search/'+encodeURIComponent(place),place);
     a.textContent=`Google Foto's — ${place}`;
   }catch(e){ if(id!==photosReq) return;
+    if(!lastLabel&&/Adres opzoeken/.test(ad_el.textContent)) ad_el.innerHTML='<span class="muted">Adres opzoeken lukte niet.</span>';
     setPhotosHref(a,'https://photos.google.com/'); a.textContent="Google Foto's (geen plaatsnaam gevonden)"; }
 }
 
