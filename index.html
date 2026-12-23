@@ -50,7 +50,8 @@
   .addr:empty{display:none}
   .addr .muted{color:var(--muted)}
   .linkrow{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px}
-  .linkrow .icon{font-size:1.1rem}
+  .linkrow .icon{font-size:1.1rem;width:28px;text-align:center;flex:none}
+  .linkrow img.icon{width:28px;height:28px;border-radius:7px;background:#fff;object-fit:contain}
   .linkrow a{font-weight:700;text-decoration:none;font-size:.95rem;flex:1;overflow-wrap:anywhere}
   .gm a{color:#ff7a6e}
   .mm a{color:#b794f4}
@@ -88,7 +89,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.10</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.11</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -108,7 +109,7 @@
     <div class="coords" id="coords"></div>
     <div class="addr" id="addr"></div>
     <div class="linkrow gm">
-      <span class="icon">🗺️</span><a id="gmLink" target="_blank" rel="noopener"></a>
+      <img class="icon" src="icons/maps.png" alt=""><a id="gmLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gmLink',this)">Kopieer</button>
     </div>
     <div class="linkrow mm">
@@ -121,27 +122,27 @@
       <button onclick="removeMap()" title="Gekozen kaart verwijderen">🗑</button>
     </div>
     <div class="linkrow gc">
-      <span class="icon">📦</span><a id="gcLink" target="_blank" rel="noopener"></a>
+      <img class="icon" src="icons/geocaching.png" alt=""><a id="gcLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gcLink',this)">Kopieer</button>
     </div>
     <div class="linkrow cgeo" id="cgeoRow" style="display:none">
-      <span class="icon">🛰️</span><a id="cgeoLink"></a>
+      <img class="icon" src="icons/cgeo.png" alt=""><a id="cgeoLink"></a>
       <button class="copy" onclick="copyLink('cgeoLink',this)">Kopieer</button>
     </div>
     <div class="linkrow alab" id="alabRow" style="display:none">
-      <span class="icon">🔍</span><a id="alabLink">Adventure Lab</a>
+      <img class="icon" src="icons/adventure-lab.png" alt=""><a id="alabLink">Adventure Lab</a>
       <button class="copy" onclick="copyLink('alabLink',this)">Kopieer</button>
     </div>
     <div class="linkrow p4n">
-      <span class="icon">🚐</span><a id="p4nLink" target="_blank" rel="noopener"></a>
+      <img class="icon" src="icons/park4night.png" alt=""><a id="p4nLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('p4nLink',this)">Kopieer</button>
     </div>
     <div class="linkrow osm">
-      <span class="icon">🧭</span><a id="osmLink" target="_blank" rel="noopener"></a>
+      <img class="icon" src="icons/openstreetmap.png" alt=""><a id="osmLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('osmLink',this)">Kopieer</button>
     </div>
     <div class="linkrow gp">
-      <span class="icon">🖼️</span><a id="gpLink" target="_blank" rel="noopener"></a>
+      <img class="icon" src="icons/google-fotos.png" alt=""><a id="gpLink" target="_blank" rel="noopener"></a>
       <button class="copy" onclick="copyLink('gpLink',this)">Kopieer</button>
     </div>
   </div>
