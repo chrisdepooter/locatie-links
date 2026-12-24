@@ -6,7 +6,7 @@
   <g transform="translate(256 256) scale(1.44) translate(-256 -259)">
     <!-- pin met donkere rand: zichtbaar op lichte én donkere achtergrond -->
     <path d="M256 90 C 180 90 124 148 124 220 C 124 310 220 380 256 428 C 292 380 388 310 388 220 C 388 148 332 90 256 90 Z"
-          fill="#ffffff" stroke="#1f3b57" stroke-width="9" stroke-linejoin="round"/>
+          fill="#d4e4f7" stroke="#1f3b57" stroke-width="9" stroke-linejoin="round"/>
     <!-- vier kwadranten: Maps, My Maps, Geocaching, Park4Night -->
     <g clip-path="url(#head)">
       <rect x="164" y="122" width="92" height="92" fill="#e8453c"/>
