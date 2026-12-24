@@ -30,6 +30,15 @@
   .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;
         box-shadow:0 1px 3px rgba(0,0,0,.35)}
   label{font-size:.8rem;font-weight:600;color:var(--muted);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
+  .inpwrap{position:relative}
+  .inpwrap textarea{padding-right:40px}
+  .histbtn{position:absolute;right:5px;top:5px;width:32px;height:32px;padding:0;border-radius:6px;background:var(--btn);color:var(--text);font-size:1rem;line-height:32px}
+  .hist{display:none;position:absolute;left:0;right:0;top:46px;z-index:15;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-height:60vh;overflow:auto}
+  .hist.open{display:block}
+  .hist button{display:block;width:100%;text-align:left;background:transparent;color:var(--text);padding:9px 12px;border-radius:0;border-bottom:1px solid var(--border);font-weight:400;font-size:.88rem}
+  .hist button small{display:block;color:var(--muted);font-size:.75rem}
+  .hist .histclear{color:var(--muted);text-align:center;border-bottom:none}
+  .hist .empty{padding:10px 12px;color:var(--muted);font-size:.85rem}
   textarea{width:100%;min-height:0;height:42px;padding:9px 10px;line-height:1.3;border:1px solid var(--border);background:var(--field);color:var(--text);border-radius:8px;font-size:.95rem;
            resize:vertical;font-family:inherit}
   textarea:focus{outline:2px solid var(--accent2);border-color:transparent}
@@ -89,12 +98,16 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.12</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.13</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
     <label for="inp">Positie</label>
-    <textarea id="inp" aria-label="Positie" rows="1"></textarea>
+    <div class="inpwrap">
+      <textarea id="inp" aria-label="Positie" rows="1"></textarea>
+      <button class="histbtn" id="histBtn" onclick="toggleHist()" aria-label="Vorige zoekopdrachten" title="Vorige zoekopdrachten">▾</button>
+      <div class="hist" id="hist"></div>
+    </div>
     <div class="row">
       <button class="secondary" onclick="useGPS()">Locatie</button>
       <button class="secondary" onclick="pasteAndConvert()">Plakken</button>
@@ -156,6 +169,7 @@
         <li>Plak of typ iets in het vak en tik op <b>Go</b>.</li>
         <li>Of tik op <b>Plakken</b>: wat je gekopieerd hebt, wordt meteen omgezet.</li>
         <li>Of tik op <b>Locatie</b> voor je huidige GPS-positie (het vak wordt dan leeggemaakt).</li>
+        <li>Met <b>▾</b> rechts in het vak kies je een van je laatste 20 zoekopdrachten opnieuw.</li>
         <li>Je laatste zoekactie blijft bewaard: open je de app opnieuw, dan staan de positie en de links er nog.</li>
         <li>Met <b>Wis</b> maak je het vak leeg en vergeet de app de laatste zoekactie.</li>
       </ul>
@@ -440,7 +454,7 @@ async function geocode(q){
       if(r.ok){const j=await r.json(); const f=j.features&&j.features[0];
         if(f){const pr=f.properties||{};
           const label=[pr.name,[pr.street,pr.housenumber].filter(Boolean).join(' '),[pr.postcode,pr.city||pr.town||pr.village].filter(Boolean).join(' '),pr.country].filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).join(', ');
-          return show(f.geometry.coordinates[1],f.geometry.coordinates[0],label+' (via Photon)');}}
+          return show(f.geometry.coordinates[1],f.geometry.coordinates[0],label);}}
     }catch(e){}
     // 3. Niets gevonden: zoeken in Google Maps
     showNotFound(q);
@@ -515,6 +529,11 @@ async function photosLink(lat,lng){
     const place=ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||ad.county||ad.state||ad.country;
     // Adres tonen bij ingegeven coördinaten / GPS (bij een opgezocht adres staat het al bovenaan)
     if(!lastLabel) ad_el.innerHTML=formatAddress(j)||'<span class="muted">Geen adres gevonden op deze plek.</span>';
+    if(!lastLabel){ // kort adres bewaren bij deze zoekopdracht in de geschiedenis
+      const kort=[[ad.road,ad.house_number].filter(Boolean).join(' '),ad.city||ad.town||ad.village||ad.municipality||ad.hamlet||ad.country].filter(Boolean).join(', ');
+      try{const h=JSON.parse(localStorage.getItem('history')||'[]'); const x=h.find(x=>Math.abs(x.lat-lat)<1e-5&&Math.abs(x.lng-lng)<1e-5);
+        if(x&&kort){x.addr=kort; localStorage.setItem('history',JSON.stringify(h));}}catch(e){}
+    }
     if(!place) throw 0;
     setPhotosHref(a,'https://photos.google.com/search/'+encodeURIComponent(place),place);
     a.textContent="Google Foto's";
@@ -578,9 +597,39 @@ renderMaps();
 
 // Laatste zoekactie bewaren en bij het openen terugzetten
 
+let restoring=false;
 function saveLast(lat,lng,label){
-  try{localStorage.setItem('lastSearch',JSON.stringify({lat,lng,label,input:document.getElementById('inp').value}));}catch(e){}
+  const input=document.getElementById('inp').value.trim();
+  try{localStorage.setItem('lastSearch',JSON.stringify({lat,lng,label,input}));}catch(e){}
+  if(restoring) return;
+  // geschiedenis: max. 20, nieuwste bovenaan, geen dubbels
+  try{
+    let h=JSON.parse(localStorage.getItem('history')||'[]');
+    const key=`${lat.toFixed(5)},${lng.toFixed(5)}`;
+    h=h.filter(x=>`${(+x.lat).toFixed(5)},${(+x.lng).toFixed(5)}`!==key);
+    h.unshift({lat,lng,label:label||'',input,t:Date.now()});
+    localStorage.setItem('history',JSON.stringify(h.slice(0,20)));
+  }catch(e){}
 }
+function toggleHist(){
+  const box=document.getElementById('hist');
+  if(box.classList.contains('open')){box.classList.remove('open');return;}
+  let h=[]; try{h=JSON.parse(localStorage.getItem('history')||'[]');}catch(e){}
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  box.innerHTML=h.length?'':'<div class="empty">Nog geen vorige zoekopdrachten.</div>';
+  h.forEach((x,i)=>{
+    const b=document.createElement('button');
+    const title=x.input||x.label||'📍 Locatie';
+    const sub=[x.label&&x.label!==x.input?x.label:(x.addr||''),`${(+x.lat).toFixed(5)}, ${(+x.lng).toFixed(5)}`,new Date(x.t).toLocaleString('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})].filter(Boolean).join(' · ');
+    b.innerHTML=`${esc(title)}<small>${esc(sub)}</small>`;
+    b.onclick=()=>{box.classList.remove('open'); document.getElementById('inp').value=x.input||''; show(+x.lat,+x.lng,x.label||undefined);};
+    box.appendChild(b);
+  });
+  if(h.length){const c=document.createElement('button');c.className='histclear';c.textContent='Geschiedenis wissen';
+    c.onclick=()=>{try{localStorage.removeItem('history');}catch(e){} box.classList.remove('open');};box.appendChild(c);}
+  box.classList.add('open');
+}
+document.addEventListener('click',e=>{const w=document.querySelector('.inpwrap'); if(w&&!w.contains(e.target)) document.getElementById('hist').classList.remove('open');});
 function clearAll(){
   document.getElementById('inp').value=''; hide(); lastPos=null;
   try{localStorage.removeItem('lastSearch');}catch(e){}
@@ -589,7 +638,7 @@ function clearAll(){
   try{
     const l=JSON.parse(localStorage.getItem('lastSearch')); if(!l) return;
     document.getElementById('inp').value=l.input||'';
-    show(l.lat,l.lng,l.label||undefined);
+    restoring=true; show(l.lat,l.lng,l.label||undefined); restoring=false;
   }catch(e){}
 })();
 
