@@ -98,7 +98,7 @@
 </head>
 <body>
 <div class="app">
-  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.15</span></h1><div class="copyright">Chris De Pooter</div></div></div>
+  <div class="brand"><img src="logo.svg" alt=""><div><h1>CDP - Location Link <span class="ver">v1.16</span></h1><div class="copyright">Chris De Pooter</div></div></div>
   <p class="sub">Plak een kaartlink, coördinaten, een adres of een geocache-code, of gebruik je GPS-locatie.</p>
 
   <div class="card">
@@ -191,7 +191,7 @@
 
       <h3>4. Geocaching, c:geo en Adventure Lab op je gsm</h3>
       <ul>
-        <li><b>Geocaching</b> kopieert op je gsm (Android) de coördinaten en opent het zoekscherm van de Geocaching-app: plak ze daar in het zoekveld. Lukt het openen van de app niet, dan toont de website de caches rond de positie, met de dichtstbijzijnde bovenaan (je moet ingelogd zijn op geocaching.com). Op de computer opent de kaart.</li>
+        <li><b>Geocaching</b> toont op je gsm de caches rond de positie, met de dichtstbijzijnde bovenaan (je moet ingelogd zijn op geocaching.com). Op de computer opent de kaart.</li>
         <li><b>Adventure Lab</b> opent de kaart van de app, maar de app kan geen positie uit een link overnemen. Daarom wordt bij een tik de plaatsnaam gekopieerd: plak die in de zoekfunctie van de kaart. Kopieer geeft de coördinaten.</li>
         <li>Op Android verschijnt een link naar <b>c:geo</b>: die opent c:geo met de positie als punt om naartoe te navigeren. Is c:geo niet geïnstalleerd, dan opent de Play Store.</li>
       </ul>
@@ -285,22 +285,6 @@ function gcCoords(lat,lng){
   return f(lat,'N','S',2)+' '+f(lng,'E','W',3);
 }
 
-// Geocaching: op Android kopieert een tik de coördinaten en opent ze de officiële app op het zoekscherm.
-// Zoeken in de app lukt met de vorm "56.7816000, 16.6621600" (bevestigd door Chris).
-// Dat de Android-app /dl/search aanneemt, is niet bevestigd (het pad komt uit de iPhone-lijst van geocaching.com);
-// neemt ze het niet aan, dan opent Chrome de zoekresultaten op de website.
-function geocachingLink(lat,lng,url){
-  const g=document.getElementById('gcLink'); g.textContent='Geocaching'; g.dataset.url=url;
-  if(!IS_ANDROID){ g.href=url; return; }
-  const txt=`${lat.toFixed(7)}, ${lng.toFixed(7)}`;
-  g.href='intent://www.geocaching.com/dl/search#Intent;scheme=https;package=com.groundspeak.geocaching.intro;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-  g.removeAttribute('target');
-  g.onclick=()=>{
-    try{ navigator.clipboard.writeText(txt); }catch(_){}
-    toast(`„${txt}” gekopieerd — plak het in het zoekveld van Geocaching`);
-  };
-}
-
 function show(lat,lng,label){
   lat=Math.round(lat*1e5)/1e5; lng=Math.round(lng*1e5)/1e5; lastPos=[lat,lng];
   if(Math.abs(lat)>90||Math.abs(lng)>180){showError('Coördinaten buiten bereik.');return;}
@@ -309,6 +293,7 @@ function show(lat,lng,label){
   const gm =`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const mm =`https://www.google.com/maps/d/viewer?mid=${curMid}&ll=${lat},${lng}&z=16`;
   // Op de telefoon: zoekresultaten rond de positie (straal 50 km), dichtstbijzijnde cache bovenaan. Op de computer: de kaart.
+  // De app openen (intent naar /dl/search) werkte, maar daar moet je eerst een tegel kiezen en zelf plakken; Chris koos voor de website.
   const gc =/Android|iPhone|iPod/i.test(navigator.userAgent)
     ? `https://www.geocaching.com/play/results?st=${encodeURIComponent(gcCoords(lat,lng))}&ot=coords&r=50&sort=distance&asc=true`
     : `https://www.geocaching.com/map/default.aspx?lat=${lat}&lng=${lng}&zm16`;
@@ -343,7 +328,7 @@ function show(lat,lng,label){
     b.href='intent://'+mm.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.google.android.apps.m4b;S.browser_fallback_url='+encodeURIComponent(mm)+';end';
     b.removeAttribute('target');
   } else { b.href=mm; b.target='_blank'; }
-  geocachingLink(lat,lng,gc);
+  const g=document.getElementById('gcLink'); g.href=gc; g.textContent='Geocaching';
   const osm=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
   const o=document.getElementById('osmLink'); o.href=osm; o.textContent='OpenStreetMap';
   photosLink(lat,lng);
